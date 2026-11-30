@@ -1,6 +1,5 @@
-# includes/
+# Shared PHP code
 
-Shared parts every page uses:
-- `header.php`: top of the page and the nav. Set `$pageTitle` and `$activePage` before including it.
-- `footer.php`: bottom of the page.
-- `db.php`: opens the database connection as `$conn`. Needs `config.php` in the project root.
+- `header.php` and `footer.php` provide shared page chrome. Set `$pageTitle` and `$activePage` before including the header.
+- `db.php` loads ignored local settings from the project-root `config.php` and opens the MySQL connection as `$conn`.
+- Put reusable validation, authorization, and database functions here as the backend grows. Use prepared statements and escape output at render time.

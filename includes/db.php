@@ -1,12 +1,24 @@
 <?php
-// Gives pages a $conn database connection. __DIR__ keeps the path working from admin/ pages too.
-if (!file_exists(__DIR__ . "/../config.php")) {
-  die("Missing config.php. Copy config.example.php to config.php and fill it in.");
-}
-require __DIR__ . "/../config.php";
+declare(strict_types=1);
 
-$conn = mysqli_connect($DB_HOST, $DB_USER, $DB_PASS, $DB_NAME, $DB_PORT);
-if (!$conn) {
-  die("Database connection failed: " . mysqli_connect_error());
+// Shared mysqli connection. Keep detailed connection errors in the PHP log.
+$configPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config.php';
+if (!is_file($configPath)) {
+  http_response_code(503);
+  exit('The site is not configured yet. Copy config.example.php to config.php and set the local database connection.');
 }
-mysqli_set_charset($conn, "utf8mb4");
+
+require $configPath;
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
+  $conn = new mysqli($DB_HOST, $DB_USER, $DB_PASS, $DB_NAME, (int)$DB_PORT);
+  $conn->set_charset('utf8mb4');
+  // MySQL/MariaDB on this XAMPP install uses UTC at the server level while
+  // the app displays and schedules dates in Manila local time.
+  $conn->query("SET time_zone = '+08:00'");
+} catch (mysqli_sql_exception $exception) {
+  error_log('Hygears database connection error: ' . $exception->getMessage());
+  http_response_code(503);
+  exit('The database is unavailable. Check the local XAMPP database settings and try again.');
+}

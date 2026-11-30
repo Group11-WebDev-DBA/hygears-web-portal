@@ -1,0 +1,25 @@
+<?php
+require_once __DIR__ . '/includes/app.php';
+$pageTitle = 'Tools and supplies';
+$activePage = 'tools';
+$query = trim((string)($_GET['q'] ?? ''));
+$category = trim((string)($_GET['category'] ?? ''));
+$type = in_array($_GET['type'] ?? '', ['tool','consumable'], true) ? (string)$_GET['type'] : '';
+$stmt = app_db()->prepare("SELECT i.item_id,i.name,i.item_type,s.quantity_total_current AS quantity_total,i.description,i.image_path,c.name AS category_name,s.quantity_available FROM item i JOIN category c ON c.category_id=i.category_id JOIN v_item_stock s ON s.item_id=i.item_id WHERE i.is_active=1 AND (?='' OR i.name LIKE CONCAT('%',?,'%') OR COALESCE(i.description,'') LIKE CONCAT('%',?,'%')) AND (?='' OR c.name=?) AND (?='' OR i.item_type=?) ORDER BY i.name");
+$stmt->bind_param('sssssss', $query, $query, $query, $category, $category, $type, $type);
+$stmt->execute(); $items = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+$categories = array_column(app_db()->query('SELECT DISTINCT c.name FROM category c JOIN item i ON i.category_id=c.category_id WHERE i.is_active=1 ORDER BY c.name')->fetch_all(MYSQLI_NUM), 0);
+require __DIR__ . '/includes/header.php';
+?>
+<section class="page-head"><div class="wrap"><p class="t-label">Hygears inventory</p><h1>Tools and supplies</h1><p class="t-lead">Search equipment and see what is currently available to active members.</p></div></section>
+<section class="block"><div class="wrap">
+  <form class="filters" method="get" action="<?= h(site_url('tools.php')) ?>" role="search">
+    <div class="field"><label for="q">Search items</label><input id="q" name="q" type="search" value="<?= h($query) ?>" placeholder="e.g. multimeter"></div>
+    <div class="field"><label for="category">Category</label><select id="category" name="category"><option value="">All categories</option><?php foreach ($categories as $cat): ?><option value="<?= h($cat) ?>"<?= $category === $cat ? ' selected' : '' ?>><?= h($cat) ?></option><?php endforeach; ?></select></div>
+    <div class="field"><label for="type">Item type</label><select id="type" name="type"><option value="">All types</option><option value="tool"<?= $type === 'tool' ? ' selected' : '' ?>>Tools</option><option value="consumable"<?= $type === 'consumable' ? ' selected' : '' ?>>Consumables</option></select></div>
+    <div class="btn-row"><button class="btn btn--primary" type="submit">Find items</button><a class="btn btn--secondary" href="<?= h(site_url('tools.php')) ?>">Clear</a></div>
+  </form>
+  <p class="t-small muted" role="status">Showing <?= count($items) ?> item<?= count($items) === 1 ? '' : 's' ?>.</p>
+  <?php if ($items): ?><ul class="cards cards--3"><?php foreach ($items as $item) echo tool_card($item); ?></ul><?php else: ?><p class="empty-state">No items match those filters. Try another search or check back later.</p><?php endif; ?>
+</div></section>
+<?php require __DIR__ . '/includes/footer.php'; ?>

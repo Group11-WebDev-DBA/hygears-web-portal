@@ -1,10 +1,3 @@
-# admin/
+# Admin area
 
-Officer-only pages: login, dashboard, reservations, applications, items and posts.
-
-Every page here must check that an officer is logged in before showing anything:
-```php
-session_start();
-if (!isset($_SESSION["officer_id"])) { header("Location: login.php"); exit; }
-```
-Pages in this folder link the stylesheet as `../assets/css/style.css`.
+This directory is for officer-facing PHP pages. Protect every page with a session check, then verify the linked officer account is active and its member role can approve requests. Store authentication credentials in `officer_account`; never add passwords to SQL seed data. Shared PHP files live in `includes/`, while shared assets live in `assets/`.
