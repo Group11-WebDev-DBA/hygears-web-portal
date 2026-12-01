@@ -2,6 +2,8 @@
 
 This repository contains the PHP website for PUP Hygears and a separate, older HTML prototype. The PHP website runs on a local computer using XAMPP, PHP, and MySQL/MariaDB.
 
+For a detailed architecture, page/workflow, data model, security, and maintenance guide, see [PROJECT_GUIDE.md](PROJECT_GUIDE.md). This README remains the step-by-step local setup guide.
+
 ## Before putting this repository on GitHub
 
 The repository is intended to contain the website code and the database structure, not private member information or passwords.
