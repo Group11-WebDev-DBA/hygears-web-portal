@@ -16,6 +16,9 @@
   .qr-box { display: inline-flex; padding: var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
   .qr-box svg { width: 220px; height: 220px; display: block; }
   .qr-meta { display: grid; gap: var(--s-3); }
+  .qr-dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-6); max-width: 440px; width: calc(100% - 32px); text-align: center; }
+  .qr-dialog::backdrop { background: rgba(20, 22, 26, 0.65); }
+  .qr-dialog svg { width: 100%; max-width: 340px; height: auto; margin: 0 auto; display: block; }
   @media (min-width: 640px) { .qr-layout { grid-template-columns: auto 1fr; } }
 </style>
 </head>
@@ -68,11 +71,7 @@
       <!-- Active QR Session display (shown when a session is open or scheduled) -->
       <section class="form-card stack-4" id="active-qr-card" hidden aria-labelledby="active-qr-h">
         <div class="panel-head">
-          <div>
-            <p class="t-label">Clubroom check-in QR</p>
-            <h2 id="active-qr-h" class="h3-size">Active attendance session</h2>
-          </div>
-          <span class="badge" id="qr-state-badge">Open</span>
+          <h2 id="active-qr-h" class="h3-size">Active attendance session</h2>
         </div>
         <div class="qr-layout">
           <div class="qr-box" id="qr-svg-wrap" role="img" aria-label="Scannable attendance QR code"></div>
@@ -87,12 +86,22 @@
               <p class="t-small muted" id="qr-countdown"></p>
             </div>
             <div class="btn-row">
+              <button class="btn btn--primary btn--sm" type="button" id="display-qr-btn">Display QR</button>
               <button class="btn btn--secondary btn--sm" type="button" id="copy-qr-btn">Copy check-in link</button>
               <button class="btn btn--secondary btn--sm" type="button" id="close-qr-btn">Close session early</button>
             </div>
           </div>
         </div>
       </section>
+
+      <dialog class="qr-dialog stack-4" id="qr-dialog" aria-labelledby="qr-dialog-h">
+        <h2 id="qr-dialog-h" class="h3-size"></h2>
+        <p class="t-small muted" id="qr-dialog-meta"></p>
+        <div id="qr-dialog-svg" role="img" aria-label="Full-size scannable attendance QR code"></div>
+        <div class="btn-row" style="justify-content:center;">
+          <button class="btn btn--secondary btn--sm" type="button" id="close-dialog-btn">Close display</button>
+        </div>
+      </dialog>
 
       <!-- Generate QR form (opened via "Generate QR" button) -->
       <section class="mt-5" id="qr-panel" hidden aria-labelledby="qr-form-h">
@@ -386,11 +395,15 @@
     if (!session || session.closedEarly) { card.hidden = true; return; }
     const st = sessionState(session);
     card.hidden = false;
+    $('active-qr-h').textContent = st === 'open' ? 'Active attendance session' : (st === 'scheduled' ? 'Scheduled attendance session' : 'Expired attendance session');
     $('qr-event-name').textContent = session.title;
     $('qr-event-purpose').textContent = session.purpose;
     $('qr-window-text').textContent = `${fmtDt(session.opensAt)} — ${fmtDt(session.closesAt)}`;
-    $('qr-svg-wrap').innerHTML = makeQrSvg(session.url);
-    $('qr-state-badge').textContent = st === 'open' ? 'Open now' : (st === 'scheduled' ? 'Scheduled' : 'Expired');
+    const svg = makeQrSvg(session.url);
+    $('qr-svg-wrap').innerHTML = svg;
+    $('qr-dialog-h').textContent = session.title;
+    $('qr-dialog-meta').textContent = `${session.purpose} · ${fmtDt(session.opensAt)} — ${fmtDt(session.closesAt)}`;
+    $('qr-dialog-svg').innerHTML = svg;
     const minsLeft = Math.max(0, Math.round((new Date(session.closesAt).getTime() - Date.now()) / 60000));
     $('qr-countdown').textContent = st === 'open'
       ? `Accepting clubroom scans · closes in ${minsLeft} min`
@@ -414,7 +427,7 @@
             `<td data-label="Member"><strong>${esc(r.name)}</strong><br><span class="t-small muted mono">${esc(r.studentId)}</span></td>` +
             `<td data-label="Purpose">${esc(r.purpose)}</td>` +
             `<td data-label="Time in" class="nowrap">${esc(fmtDt(r.timeIn))}</td>` +
-            `<td data-label="Time out" class="nowrap">${r.timeOut ? esc(fmtDt(r.timeOut)) : '<span class="badge">In clubroom</span>'}</td>` +
+            `<td data-label="Time out" class="nowrap">${r.timeOut ? esc(fmtDt(r.timeOut)) : '<span class="muted">Signed in</span>'}</td>` +
             `<td data-label="Event / Notes">${esc(r.notes || '—')}</td>` +
           `</tr>`
         ).join('')
@@ -466,9 +479,15 @@
     setPanelOpen(false);
     renderSession();
     renderStats();
-    setStatus(`QR session "${title}" is now open. Display this code in the clubroom for members to scan.`);
+    setStatus(`QR session "${title}" is active. Display this QR code in the clubroom for members to scan.`);
     statusEl.focus();
   });
+
+  $('display-qr-btn').addEventListener('click', () => {
+    if (session && $('qr-dialog').showModal) $('qr-dialog').showModal();
+  });
+  $('close-dialog-btn').addEventListener('click', () => $('qr-dialog').close());
+  $('qr-dialog').addEventListener('click', (e) => { if (e.target === $('qr-dialog')) $('qr-dialog').close(); });
 
   $('copy-qr-btn').addEventListener('click', () => {
     if (!session) return;
