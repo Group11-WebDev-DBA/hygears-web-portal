@@ -26,7 +26,7 @@
     <p class="footer__bottom">#GEARINGUpTowardExcellence</p>
   </div>
 </footer>
-<?php if (!empty($showWelcomeModal)) require __DIR__ . '/welcome-modal.php'; ?>
-<script src="<?= h(site_url('assets/js/site.js')) ?>" defer></script>
+<?php require __DIR__ . '/welcome-modal.php'; ?>
+<script src="<?= h(site_url('assets/js/site.js?v=' . filemtime(__DIR__ . '/../assets/js/site.js'))) ?>" defer></script>
 </body>
 </html>
