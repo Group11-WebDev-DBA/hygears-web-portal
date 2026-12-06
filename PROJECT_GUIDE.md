@@ -108,6 +108,8 @@ The officer pages require an authenticated session. `require_officer()` resolves
 | `admin/posts.php` | Create/edit draft and published news posts, upload covers, and toggle publication. |
 | `admin/settings.php` | Configure the active recruitment cycle, date range, and enabled state. |
 
+Every signed-in officer page shows the same officer menu under the site header (Dashboard, Inventory, Applications, Members, Posts, Recruitment). Each page sets `$officerPage` and `includes/header.php` prints the menu with the current page highlighted. On phones and tablets (below 1024px) officer tables use the `table-stack` class, so each row shows as a card and each cell shows its column name from its `data-label` attribute.
+
 `backend/admin.php` dispatches named actions for request decisions, pickup and return recording, application review, category saving, stock adjustment, inventory changes, restocking, post saving/publication, and recruitment settings. Forms return to their management page after the action. Request decisions record the deciding officer and timestamp. An officer may not approve their own request (also enforced by a database constraint/trigger).
 
 ### First officer account

@@ -1,13 +1,14 @@
 <?php
 require_once dirname(__DIR__) . '/includes/app.php';
 $officer = require_officer(); $pageTitle = 'Recruitment settings'; $activePage = '';
+$officerPage = 'settings';
 $settings = active_recruitment_settings();
 $openDefault = new DateTimeImmutable('now'); $closeDefault = $openDefault->modify('+30 days');
 $openValue = $settings ? date('Y-m-d\TH:i', strtotime($settings['opens_at'])) : $openDefault->format('Y-m-d\TH:i');
 $closeValue = $settings ? date('Y-m-d\TH:i', strtotime($settings['closes_at'])) : $closeDefault->format('Y-m-d\TH:i');
 require dirname(__DIR__) . '/includes/header.php';
 ?>
-<section class="page-head"><div class="wrap"><p class="t-label"><a class="link" href="<?= h(site_url('admin/index.php')) ?>">← Dashboard</a></p><h1>Recruitment settings</h1><p class="t-lead">Set the active recruitment cycle and application dates.</p></div></section>
+<section class="page-head"><div class="wrap"><h1>Recruitment settings</h1><p class="t-lead">Set the active recruitment cycle and application dates.</p></div></section>
 <section class="block"><div class="wrap"><div class="span-7">
   <?= flash_markup() ?>
   <form class="form form-card stack-form" method="post" action="<?= h(site_url('backend/admin.php')) ?>">

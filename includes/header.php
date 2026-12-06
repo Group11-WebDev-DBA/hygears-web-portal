@@ -1,6 +1,7 @@
 <?php
 if (!isset($pageTitle)) $pageTitle = 'PUP Hygears';
 if (!isset($activePage)) $activePage = '';
+if (!isset($officerPage)) $officerPage = '';
 $isAdminPage = $isAdminPage ?? false;
 $pageBase = APP_BASE_URL;
 ?>
@@ -18,7 +19,7 @@ $pageBase = APP_BASE_URL;
   <link rel="stylesheet" href="<?= h(site_url('assets/css/style.css')) ?>">
   <link rel="stylesheet" href="<?= h(site_url('assets/css/site.css')) ?>">
 </head>
-<body>
+<body<?= $officerPage !== '' ? ' class="is-officer"' : '' ?>>
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
@@ -29,14 +30,26 @@ $pageBase = APP_BASE_URL;
       <a class="nav__link" href="<?= h(site_url('track.php')) ?>"<?= $activePage === 'track' ? ' aria-current="page"' : '' ?>>Track</a>
       <a class="nav__link" href="<?= h(site_url('join.php')) ?>"<?= $activePage === 'join' ? ' aria-current="page"' : '' ?>>Join</a>
       <a class="nav__link" href="<?= h(site_url('about.php')) ?>"<?= $activePage === 'about' ? ' aria-current="page"' : '' ?>>About</a>
-      <a class="nav__link nav__sheet-only" href="<?= h(site_url('admin/index.php')) ?>">Officers</a>
+      <a class="nav__link nav__sheet-only" href="<?= h(site_url('admin/index.php')) ?>"<?= $officerPage !== '' ? ' aria-current="true"' : '' ?>>Officers</a>
       <a class="btn btn--primary nav__sheet-only" href="<?= h(site_url('reserve.php')) ?>">Reserve a tool</a>
     </nav>
     <div class="nav__actions">
-      <a class="nav__link" href="<?= h(site_url('admin/index.php')) ?>">Officers</a>
+      <a class="nav__link" href="<?= h(site_url('admin/index.php')) ?>"<?= $officerPage !== '' ? ' aria-current="true"' : '' ?>>Officers</a>
       <a class="btn btn--primary" href="<?= h(site_url('reserve.php')) ?>">Reserve a tool</a>
-      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Menu"><svg class="nav__icon-open" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="nav__icon-close" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     </div>
   </div>
 </header>
 <main id="top">
+<?php if ($officerPage !== ''): ?>
+<nav class="officer-nav" aria-label="Officer pages">
+  <div class="wrap officer-nav__list">
+    <a class="officer-nav__link" href="<?= h(site_url('admin/index.php')) ?>"<?= $officerPage === 'dashboard' ? ' aria-current="page"' : '' ?>>Dashboard</a>
+    <a class="officer-nav__link" href="<?= h(site_url('admin/inventory.php')) ?>"<?= $officerPage === 'inventory' ? ' aria-current="page"' : '' ?>>Inventory</a>
+    <a class="officer-nav__link" href="<?= h(site_url('admin/applications.php')) ?>"<?= $officerPage === 'applications' ? ' aria-current="page"' : '' ?>>Applications</a>
+    <a class="officer-nav__link" href="<?= h(site_url('admin/members.php')) ?>"<?= $officerPage === 'members' ? ' aria-current="page"' : '' ?>>Members</a>
+    <a class="officer-nav__link" href="<?= h(site_url('admin/posts.php')) ?>"<?= $officerPage === 'posts' ? ' aria-current="page"' : '' ?>>Posts</a>
+    <a class="officer-nav__link" href="<?= h(site_url('admin/settings.php')) ?>"<?= $officerPage === 'settings' ? ' aria-current="page"' : '' ?>>Recruitment</a>
+  </div>
+</nav>
+<?php endif; ?>
