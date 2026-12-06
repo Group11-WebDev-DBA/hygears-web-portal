@@ -446,6 +446,42 @@ CREATE TABLE IF NOT EXISTS officer_account (
   CONSTRAINT fk_officer_account_member FOREIGN KEY (person_id) REFERENCES member (person_id)
 );
 
+-- Auditable history of each role assignment, including the actor and time.
+CREATE TABLE IF NOT EXISTS member_role_change (
+  role_change_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  person_id      INT UNSIGNED NOT NULL,
+  old_role_id    INT UNSIGNED NOT NULL,
+  new_role_id    INT UNSIGNED NOT NULL,
+  changed_by     INT UNSIGNED NOT NULL,
+  changed_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (role_change_id),
+  KEY idx_role_change_person_time (person_id, changed_at),
+  KEY idx_role_change_actor (changed_by),
+  CONSTRAINT fk_role_change_member FOREIGN KEY (person_id) REFERENCES member (person_id),
+  CONSTRAINT fk_role_change_old FOREIGN KEY (old_role_id) REFERENCES role (role_id),
+  CONSTRAINT fk_role_change_new FOREIGN KEY (new_role_id) REFERENCES role (role_id),
+  CONSTRAINT fk_role_change_actor FOREIGN KEY (changed_by) REFERENCES member (person_id)
+);
+
+-- Only a SHA-256 digest is stored; the emailed bearer token is single use.
+CREATE TABLE IF NOT EXISTS officer_invite (
+  invite_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  person_id   INT UNSIGNED NOT NULL,
+  email       VARCHAR(100) NOT NULL,
+  token_hash  CHAR(64) NOT NULL,
+  created_by  INT UNSIGNED NOT NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at  DATETIME NOT NULL,
+  used_at     DATETIME NULL,
+  revoked_at  DATETIME NULL,
+  PRIMARY KEY (invite_id),
+  UNIQUE KEY uq_officer_invite_token (token_hash),
+  KEY idx_officer_invite_member (person_id, created_at),
+  KEY idx_officer_invite_expiry (expires_at, used_at, revoked_at),
+  CONSTRAINT fk_officer_invite_member FOREIGN KEY (person_id) REFERENCES member (person_id),
+  CONSTRAINT fk_officer_invite_creator FOREIGN KEY (created_by) REFERENCES member (person_id)
+);
+
 -- Applications are retained independently from membership until accepted.
 CREATE TABLE IF NOT EXISTS application (
   application_id     INT UNSIGNED NOT NULL AUTO_INCREMENT,

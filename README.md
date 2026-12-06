@@ -22,7 +22,7 @@ On a Windows computer, install:
 2. **MySQL Workbench** if you want a visual tool for importing the database and viewing tables. It is optional; phpMyAdmin or the MySQL command line can also be used.
 3. **Git** to clone the shared repository and send your changes back. You can also download a ZIP from GitHub.
 
-The site uses PHP's `mysqli` extension. The standard XAMPP installation includes it; this project does not currently require Composer, npm, or other package-install commands.
+The site uses PHP's `mysqli` extension. The standard XAMPP installation includes it. Officer setup emails use PHPMailer, installed with Composer (`composer install`); other frontend assets remain local/static.
 
 ## First-time setup on your computer
 
@@ -73,6 +73,8 @@ The website reads its connection settings from `config.php`. That file is intent
 2. Copy `config.example.php` and paste the copy into the same folder.
 3. Rename the copied file to `config.php`. If Windows hides file extensions, check that the filename is not accidentally `config.php.php`.
 4. Open `config.php` in a text editor and enter the same host, username, password, database name, and port used for your XAMPP connection.
+
+To enable officer setup invitations, also set `APP_PUBLIC_URL` to the HTTPS base URL and fill in the SMTP host, port, encryption, username/password, and sender address in this private file. Do not commit those values. Install the mail dependency from the repository folder with `composer install`. Without SMTP and the public HTTPS URL, changes that need to create an officer login will fail safely.
 
 
 ### 5. Open the website

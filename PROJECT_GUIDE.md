@@ -104,11 +104,13 @@ The officer pages require an authenticated session. `require_officer()` resolves
 | `admin/index.php` | Officer dashboard and queue overview. |
 | `admin/applications.php` | Review applications and accept/reject or update application status. |
 | `admin/inventory.php` | Add/edit/deactivate/reactivate inventory, adjust stock, restock consumables, and inspect recent adjustments. |
-| `admin/members.php` | View member records and statuses. |
+| `admin/members.php` | View member records and statuses, manage active member roles, send officer setup links, and review recent role changes. |
 | `admin/posts.php` | Create/edit draft and published news posts, upload covers, and toggle publication. |
 | `admin/settings.php` | Configure the active recruitment cycle, date range, and enabled state. |
 
-`backend/admin.php` dispatches named actions for request decisions, pickup and return recording, application review, category saving, stock adjustment, inventory changes, restocking, post saving/publication, and recruitment settings. Forms return to their management page after the action. Request decisions record the deciding officer and timestamp. An officer may not approve their own request (also enforced by a database constraint/trigger).
+`backend/admin.php` dispatches named actions for request decisions, pickup and return recording, application review, category saving, stock adjustment, inventory changes, restocking, post saving/publication, recruitment settings, member role changes, and officer setup email resends. Forms return to their management page after the action. Request decisions record the deciding officer and timestamp. An officer may not approve their own request (also enforced by a database constraint/trigger).
+
+Approvers can change roles for other active members; self-role edits and removal of the last active approver are blocked. Changes are recorded in `member_role_change` with old/new roles, actor, and timestamp. Assigning an approving role to a member without an active login requires an emailed, hashed, single-use setup token (`officer_invite`) that expires after 24 hours. The recipient sets a password of at least 12 characters. Demotions revoke unused invitation links. Invitations use PHPMailer over SMTP. The private `config.php` (or external file named by `HYGEARS_CONFIG_PATH`) must contain an HTTPS `APP_PUBLIC_URL` and SMTP settings. Install dependencies with `composer install`; do not store SMTP secrets in the repository. A failed or unconfigured mail send rolls back the associated role change or invitation.
 
 ### First officer account
 
@@ -137,6 +139,8 @@ The CLI command checks for the matching active approving member, generates an in
 | `stock_adjustment` | Audited signed stock changes with reason, member, and timestamp. |
 | `item_request`, `request_line` | Request header and requested inventory lines, including lifecycle, pickup/return dates, and unique tracking code. |
 | `officer_account` | Officer login identity and password hash, linked to a member. |
+| `member_role_change` | Role changes with previous/new roles, actor, and timestamp. |
+| `officer_invite` | Hashed, expiring, one-use officer setup tokens and lifecycle timestamps. |
 | `application`, `recruitment_settings` | Recruitment submissions and the active application cycle configuration. |
 | `post` | News content, publication status/date, category, and optional uploaded cover. |
 

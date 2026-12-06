@@ -1,3 +1,5 @@
 # Admin area
 
 This directory is for officer-facing PHP pages. Protect every page with a session check, then verify the linked officer account is active and its member role can approve requests. Store authentication credentials in `officer_account`; never add passwords to SQL seed data. Shared PHP files live in `includes/`, while shared assets live in `assets/`.
+
+Approvers can change active members' roles from `members.php`. Self-changes are blocked, inactive members are read-only, and the last active approver cannot be removed. Every role change is recorded in `member_role_change`. Assigning an approving role to a member without an active login sends a one-use 24-hour setup link; the recipient creates a password of at least 12 characters. A member's contact email is not changed by choosing a separate officer-login email. Configure SMTP and `APP_PUBLIC_URL` in the private config before using invitations. Run `composer install` after deploying the code and apply `database/hygears.sql` to create the audit and invitation tables.

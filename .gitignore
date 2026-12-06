@@ -4,6 +4,10 @@ config.php
 # Files officers upload while testing (the folder itself is kept)
 uploads/*
 !uploads/.gitkeep
+!uploads/.htaccess
+
+# Local deployment archives are never part of the Git repository.
+/deploy/releases/
 
 # Editor and OS files
 .vscode/
@@ -16,6 +20,6 @@ desktop.ini
 *.sql.bak
 *.local.sql
 
-# Dependencies, if anyone ever adds them
+# Installed Composer / frontend dependencies (manifests and lockfiles stay tracked)
 node_modules/
 vendor/

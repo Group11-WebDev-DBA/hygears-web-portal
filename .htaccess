@@ -1,0 +1,12 @@
+Options -Indexes
+
+# Do not expose repository metadata, configuration templates, or local notes.
+<FilesMatch "^(\.|config(?:\.example)?\.php$|.*\.md$)">
+  Require all denied
+</FilesMatch>
+
+# Deny direct HTTP requests into repository metadata directories.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(?:\.git|database)(?:/|$) - [F,L,NC]
+</IfModule>

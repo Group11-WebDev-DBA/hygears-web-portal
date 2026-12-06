@@ -1,0 +1,12 @@
+{
+  "name": "pup-hygears/web-portal",
+  "description": "PUP Hygears club website",
+  "type": "project",
+  "require": {
+    "php": ">=8.1",
+    "phpmailer/phpmailer": "^6.9 || ^7.0"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

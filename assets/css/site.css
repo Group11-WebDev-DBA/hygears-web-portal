@@ -11,6 +11,9 @@
 .data-table th { background: var(--surface); font-size: var(--t-small); }
 .data-table td .btn { margin: 3px; }
 .inline-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.role-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 190px; }
+.role-control .field { max-width: 250px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .stack-form { display: grid; gap: 16px; max-width: 760px; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 24px 0; }
 .stat-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; background: var(--surface); }
