@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance history, PUP Hygears</title>
+<meta name="description" content="Officer attendance history and clubroom QR session generator for PUP Hygears.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/hygears-logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .qr-layout { display: grid; gap: var(--s-5); align-items: start; }
+  .qr-box { display: inline-flex; padding: var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+  .qr-box svg { width: 220px; height: 220px; display: block; }
+  .qr-meta { display: grid; gap: var(--s-3); }
+  @media (min-width: 640px) { .qr-layout { grid-template-columns: auto 1fr; } }
+</style>
+</head>
+<body data-page="attendance-history">
+<!-- header.php starts -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="index.html"><img src="assets/hygears-logo.png" alt="" width="32" height="32">PUP Hygears</a>
+    <nav class="nav__links" id="site-menu" aria-label="Main">
+      <a class="nav__link" href="news.html">News</a>
+      <a class="nav__link" href="tools.html">Tools</a>
+      <a class="nav__link" href="track.html">Track</a>
+      <a class="nav__link" href="join.html">Join</a>
+      <a class="nav__link" href="about.html">About</a>
+      <a class="nav__link nav__sheet-only" href="officer.html" aria-current="page">Officers</a>
+      <a class="btn btn--primary nav__sheet-only" href="tools.html">Reserve a tool</a>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="officer.html" aria-current="page">Officers</a>
+      <a class="btn btn--primary" href="tools.html">Reserve a tool</a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Menu">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<!-- header.php ends -->
+<main id="top">
+  <section class="page-head" aria-labelledby="page-h">
+    <div class="wrap">
+      <p class="back"><a class="link" href="officer.html">&larr; Officer dashboard</a></p>
+      <div class="panel-head mt-3">
+        <div>
+          <p class="t-label">Officers only</p>
+          <h1 id="page-h">Attendance history</h1>
+          <p class="t-lead">Review clubroom check-ins and open a timed QR code session so members can mark their attendance for the day.</p>
+        </div>
+        <button class="btn btn--primary" type="button" id="toggle-qr-btn" aria-expanded="false" aria-controls="qr-panel">Generate QR</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="stats-h">
+    <div class="wrap">
+      <h2 id="stats-h" class="visually-hidden">Attendance summary</h2>
+      <div class="stats" id="att-stats"></div>
+      <p class="post-status" id="att-status" role="status" tabindex="-1"></p>
+
+      <!-- Active QR Session display (shown when a session is open or scheduled) -->
+      <section class="form-card stack-4" id="active-qr-card" hidden aria-labelledby="active-qr-h">
+        <div class="panel-head">
+          <div>
+            <p class="t-label">Clubroom check-in QR</p>
+            <h2 id="active-qr-h" class="h3-size">Active attendance session</h2>
+          </div>
+          <span class="badge" id="qr-state-badge">Open</span>
+        </div>
+        <div class="qr-layout">
+          <div class="qr-box" id="qr-svg-wrap" role="img" aria-label="Scannable attendance QR code"></div>
+          <div class="qr-meta">
+            <div>
+              <p class="t-label">Event &amp; purpose</p>
+              <p><strong id="qr-event-name"></strong> &middot; <span id="qr-event-purpose" class="muted"></span></p>
+            </div>
+            <div>
+              <p class="t-label">Event duration</p>
+              <p id="qr-window-text"></p>
+              <p class="t-small muted" id="qr-countdown"></p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn--secondary btn--sm" type="button" id="copy-qr-btn">Copy check-in link</button>
+              <button class="btn btn--secondary btn--sm" type="button" id="close-qr-btn">Close session early</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Generate QR form (opened via "Generate QR" button) -->
+      <section class="mt-5" id="qr-panel" hidden aria-labelledby="qr-form-h">
+        <!-- PHP: action="../backend/admin.php" method="post" with csrf_field() and action="attendance_session_open" -->
+        <form class="form form-card" id="qr-form" novalidate>
+          <div class="panel-head">
+            <h2 id="qr-form-h" class="h3-size">Open QR attendance session</h2>
+            <span class="badge badge--sample">Prototype &middot; Saved in browser</span>
+          </div>
+          <p class="t-small muted">Members in the clubroom scan the generated QR code during this window to record their attendance for the day.</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="qr-title">Event or session label</label>
+              <span class="hint" id="qr-title-hint">Shown on the QR display and attendance log.</span>
+              <input id="qr-title" name="event_title" maxlength="80" required placeholder="e.g. General Assembly or Build Session" aria-describedby="qr-title-hint qr-title-err">
+              <p class="field__error" id="qr-title-err" hidden>Enter an event or session label.</p>
+            </div>
+            <div class="field">
+              <label for="qr-purpose">Purpose</label>
+              <span class="hint" id="qr-purpose-hint">Matches the database purpose lookup values.</span>
+              <select id="qr-purpose" name="purpose" required aria-describedby="qr-purpose-hint qr-purpose-err">
+                <option value="">Choose a purpose</option>
+                <option value="Meeting">Meeting</option>
+                <option value="Project work">Project work</option>
+                <option value="Workshop">Workshop</option>
+                <option value="Tool use">Tool use</option>
+                <option value="Study">Study</option>
+                <option value="Visit">Visit</option>
+              </select>
+              <p class="field__error" id="qr-purpose-err" hidden>Choose a purpose.</p>
+            </div>
+            <div class="field">
+              <label for="qr-opens">Opens</label>
+              <input id="qr-opens" name="opens_at" type="datetime-local" required aria-describedby="qr-opens-err">
+              <p class="field__error" id="qr-opens-err" hidden>Choose when the QR opens.</p>
+            </div>
+            <div class="field">
+              <label for="qr-closes">Closes</label>
+              <span class="hint" id="qr-closes-hint">QR stops accepting scans after this time.</span>
+              <input id="qr-closes" name="closes_at" type="datetime-local" required aria-describedby="qr-closes-hint qr-closes-err">
+              <p class="field__error" id="qr-closes-err" hidden>Closing time must be later than opening time.</p>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn--primary" type="submit">Open session &amp; generate QR</button>
+            <button class="btn btn--secondary" type="button" id="cancel-qr-btn">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Attendance History Table -->
+      <section class="dash-part" aria-labelledby="history-h">
+        <div class="panel-head">
+          <h2 id="history-h">Attendance log <span class="badge badge--sample">Sample data</span></h2>
+          <div class="btn-row">
+            <p class="t-small muted" id="att-count"></p>
+            <button class="btn btn--secondary btn--sm" type="button" id="clear-filters-btn" hidden>Clear filters</button>
+          </div>
+        </div>
+
+        <div class="filters mt-3" role="search" aria-label="Filter attendance history">
+          <div class="field">
+            <label for="f-search">Search member</label>
+            <input id="f-search" type="search" placeholder="Name, student number, or event">
+          </div>
+          <div class="field">
+            <label for="f-purpose">Purpose</label>
+            <select id="f-purpose">
+              <option value="">All purposes</option>
+              <option value="Meeting">Meeting</option>
+              <option value="Project work">Project work</option>
+              <option value="Workshop">Workshop</option>
+              <option value="Tool use">Tool use</option>
+              <option value="Study">Study</option>
+              <option value="Visit">Visit</option>
+            </select>
+          </div>
+          <div class="field field--type">
+            <label for="f-date">Date</label>
+            <input id="f-date" type="date">
+          </div>
+        </div>
+
+        <!-- PHP: SELECT a.attendance_id, p.first_name, p.last_name, p.student_id, u.name AS purpose, a.time_in, a.time_out, a.notes FROM attendance a JOIN person p ON p.person_id=a.person_id JOIN purpose u ON u.purpose_id=a.purpose_id ORDER BY a.time_in DESC -->
+        <div class="table-wrap mt-3">
+          <table class="table-stack">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Purpose</th>
+                <th>Time in</th>
+                <th>Time out</th>
+                <th>Event / Notes</th>
+              </tr>
+            </thead>
+            <tbody id="t-attendance"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+<!-- footer.php starts -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__cta">
+      <div><h2>Need a tool for your project?</h2><p>Reserve it online, get a reference number, and track it until pickup.</p></div>
+      <a class="btn btn--primary" href="tools.html">See the tools<svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h8"/><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="grid">
+      <div class="span-5 stack-4">
+        <p class="footer__brand"><img src="assets/hygears-logo.png" alt="" width="40" height="40">PUP Hygears</p>
+        <p class="footer__signoff">Engineering Innovation &bull; Research &bull; Technology &bull; Leadership</p>
+        <p>Student research organization of the Polytechnic University of the Philippines, Sta. Mesa, Manila</p>
+      </div>
+      <div class="span-3"><h3>Contact</h3><ul>
+        <li><a href="https://www.facebook.com/PUPHygears">Facebook: PUPHygears</a></li>
+        <li><a href="https://www.instagram.com/puphygears">Instagram: puphygears</a></li>
+        <li><a href="https://x.com/pup_hygears">X: @pup_hygears</a></li>
+        <li><a href="mailto:puphygears@gmail.com">puphygears@gmail.com</a></li>
+      </ul></div>
+      <div class="span-2"><h3>Borrow</h3><ul>
+        <li><a href="tools.html">Tools</a></li><li><a href="reserve.html">Reserve</a></li><li><a href="track.html">Track a request</a></li><li><a href="about.html#rules">Borrowing rules</a></li>
+      </ul></div>
+      <div class="span-2"><h3>Hygears</h3><ul>
+        <li><a href="news.html">News</a></li><li><a href="join.html">Join</a></li><li><a href="about.html">About</a></li><li><a href="officer.html">Officers</a></li>
+      </ul></div>
+    </div>
+    <div class="footer__legal">
+      <span>&copy; 2026 PUP Hygears</span>
+      <span class="hashtag">#GEARINGUpTowardExcellence</span>
+      <span>Photographs by PUP Hygears</span>
+    </div>
+  </div>
+</footer>
+<!-- footer.php ends -->
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* Minimal offline QR Code encoder (Version 4-L, 33x33, up to 78 UTF-8 bytes) */
+  function makeQrSvg(text) {
+    const bytes = Array.from(new TextEncoder().encode(text)).slice(0, 78);
+    const bits = [];
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    pushBits(0b0100, 4);
+    pushBits(bytes.length, 8);
+    bytes.forEach(b => pushBits(b, 8));
+    pushBits(0, Math.min(4, 640 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let v = 0;
+      for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+      data.push(v);
+    }
+    for (let i = 0; data.length < 80; i++) data.push(i % 2 === 0 ? 0xec : 0x11);
+
+    const exp = new Uint8Array(512), log = new Uint8Array(256);
+    for (let x = 1, i = 0; i < 255; i++) {
+      exp[i] = x; log[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+    const mul = (a, b) => (a && b) ? exp[log[a] + log[b]] : 0;
+
+    let gen = [1];
+    for (let i = 0; i < 20; i++) {
+      const next = new Array(gen.length + 1).fill(0);
+      for (let j = 0; j < gen.length; j++) {
+        next[j] ^= gen[j];
+        next[j + 1] ^= mul(gen[j], exp[i]);
+      }
+      gen = next;
+    }
+    const rem = data.concat(new Array(20).fill(0));
+    for (let i = 0; i < 80; i++) {
+      const f = rem[i];
+      if (f) for (let j = 0; j < gen.length; j++) rem[i + j] ^= mul(gen[j], f);
+    }
+    const codewords = data.concat(rem.slice(80));
+
+    const N = 33;
+    const mod = Array.from({ length: N }, () => new Uint8Array(N));
+    const fn = Array.from({ length: N }, () => new Uint8Array(N));
+    const set = (r, c, v, isFn) => { if (r >= 0 && r < N && c >= 0 && c < N) { mod[r][c] = v ? 1 : 0; if (isFn) fn[r][c] = 1; } };
+
+    [[0, 0], [0, N - 7], [N - 7, 0]].forEach(([r0, c0]) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const inside = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+        const dark = inside && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+        set(r0 + r, c0 + c, dark, true);
+      }
+    });
+    for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+      set(26 + r, 26 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1, true);
+    }
+    for (let i = 8; i < N - 8; i++) {
+      set(6, i, i % 2 === 0, true);
+      set(i, 6, i % 2 === 0, true);
+    }
+    set(25, 8, true, true);
+    for (let i = 0; i < 9; i++) { fn[8][i] = 1; fn[i][8] = 1; }
+    for (let i = N - 8; i < N; i++) { fn[8][i] = 1; fn[i][8] = 1; }
+
+    let bitIdx = 0;
+    for (let col = N - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      const upward = ((col > 6 ? N - 1 - col : N - 2 - col) / 2) % 2 === 0;
+      for (let step = 0; step < N; step++) {
+        const r = upward ? N - 1 - step : step;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (fn[r][c]) continue;
+          const b = bitIdx < codewords.length * 8 ? (codewords[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1 : 0;
+          bitIdx++;
+          mod[r][c] = b ^ ((r + c) % 2 === 0 ? 1 : 0);
+        }
+      }
+    }
+
+    const fmt = 0x77c4; // EC Level L (01) + Mask 0 (000)
+    const fBit = i => (fmt >> i) & 1;
+    for (let i = 0; i <= 5; i++) set(8, i, fBit(14 - i), true);
+    set(8, 7, fBit(8), true); set(8, 8, fBit(7), true); set(7, 8, fBit(6), true);
+    for (let i = 9; i <= 14; i++) set(14 - i, 8, fBit(14 - i), true);
+    for (let i = 0; i <= 6; i++) set(N - 1 - i, 8, fBit(14 - i), true);
+    for (let i = 7; i <= 14; i++) set(8, N - 15 + i, fBit(14 - i), true);
+
+    const q = 4, total = N + q * 2;
+    let rects = '';
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (mod[r][c] === 1) rects += `<rect x="${c + q}" y="${r + q}" width="1" height="1"/>`;
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><g fill="#14161a">${rects}</g></svg>`;
+  }
+
+  /* Local date helpers & prototype sample records */
+  const SES_KEY = 'hyg_proto_attendance_session_v1';
+  const pad = (n) => String(n).padStart(2, '0');
+  const localDate = (daysBack = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() - daysBack);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const toLocalInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const fmtDt = (iso) => new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+  const logs = [
+    { name: 'Camille Santos', studentId: '2023-01420-MN-0', purpose: 'Project work', timeIn: `${localDate(0)}T09:12:00`, timeOut: null, notes: 'Chassis assembly build session' },
+    { name: 'Marco Reyes', studentId: '2023-02811-MN-0', purpose: 'Workshop', timeIn: `${localDate(0)}T09:05:00`, timeOut: `${localDate(0)}T11:30:00`, notes: 'Soldering & PCB safety refresher' },
+    { name: 'Trisha Villanueva', studentId: '2024-00914-MN-0', purpose: 'Meeting', timeIn: `${localDate(1)}T14:02:00`, timeOut: `${localDate(1)}T16:15:00`, notes: 'General Assembly' },
+    { name: 'Paolo Mendoza', studentId: '2023-03305-MN-0', purpose: 'Tool use', timeIn: `${localDate(2)}T13:20:00`, timeOut: `${localDate(2)}T15:00:00`, notes: 'Multimeter calibration' },
+    { name: 'Aira Bautista', studentId: '2024-01782-MN-0', purpose: 'Study', timeIn: `${localDate(3)}T10:15:00`, timeOut: `${localDate(3)}T12:10:00`, notes: 'Embedded systems review' }
+  ];
+
+  let session = JSON.parse(localStorage.getItem(SES_KEY) || 'null');
+  const saveSession = () => session ? localStorage.setItem(SES_KEY, JSON.stringify(session)) : localStorage.removeItem(SES_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $('att-status');
+  const setStatus = (msg) => { statusEl.textContent = msg; };
+
+  function sessionState(s) {
+    if (!s || s.closedEarly) return 'closed';
+    const now = Date.now();
+    if (now < new Date(s.opensAt).getTime()) return 'scheduled';
+    if (now > new Date(s.closesAt).getTime()) return 'expired';
+    return 'open';
+  }
+
+  function renderStats() {
+    const today = localDate(0);
+    const todayCount = logs.filter(r => r.timeIn.startsWith(today)).length;
+    const inRoom = logs.filter(r => !r.timeOut).length;
+    const st = session ? sessionState(session) : 'closed';
+    const qrLabel = st === 'open' ? 'Open' : (st === 'scheduled' ? 'Scheduled' : 'Closed');
+    $('att-stats').innerHTML =
+      `<div class="stat"><strong>${todayCount}</strong><span class="t-small muted">Check-ins today</span></div>` +
+      `<div class="stat"><strong>${qrLabel}</strong><span class="t-small muted">QR session</span></div>` +
+      `<div class="stat"><strong>${inRoom}</strong><span class="t-small muted">Currently in clubroom</span></div>` +
+      `<div class="stat"><strong>${logs.length}</strong><span class="t-small muted">Total records</span></div>`;
+  }
+
+  function renderSession() {
+    const card = $('active-qr-card');
+    if (!session || session.closedEarly) { card.hidden = true; return; }
+    const st = sessionState(session);
+    card.hidden = false;
+    $('qr-event-name').textContent = session.title;
+    $('qr-event-purpose').textContent = session.purpose;
+    $('qr-window-text').textContent = `${fmtDt(session.opensAt)} — ${fmtDt(session.closesAt)}`;
+    $('qr-svg-wrap').innerHTML = makeQrSvg(session.url);
+    $('qr-state-badge').textContent = st === 'open' ? 'Open now' : (st === 'scheduled' ? 'Scheduled' : 'Expired');
+    const minsLeft = Math.max(0, Math.round((new Date(session.closesAt).getTime() - Date.now()) / 60000));
+    $('qr-countdown').textContent = st === 'open'
+      ? `Accepting clubroom scans · closes in ${minsLeft} min`
+      : (st === 'scheduled' ? 'Opens at the scheduled start time.' : 'This QR window has ended.');
+  }
+
+  function renderTable() {
+    const q = $('f-search').value.trim().toLowerCase();
+    const p = $('f-purpose').value;
+    const d = $('f-date').value;
+    $('clear-filters-btn').hidden = !(q || p || d);
+    const rows = logs.filter(r =>
+      (!p || r.purpose === p) &&
+      (!d || r.timeIn.startsWith(d)) &&
+      (!q || `${r.name} ${r.studentId} ${r.notes}`.toLowerCase().includes(q))
+    );
+    $('att-count').textContent = `Showing ${rows.length} of ${logs.length} records`;
+    $('t-attendance').innerHTML = rows.length
+      ? rows.map(r =>
+          `<tr>` +
+            `<td data-label="Member"><strong>${esc(r.name)}</strong><br><span class="t-small muted mono">${esc(r.studentId)}</span></td>` +
+            `<td data-label="Purpose">${esc(r.purpose)}</td>` +
+            `<td data-label="Time in" class="nowrap">${esc(fmtDt(r.timeIn))}</td>` +
+            `<td data-label="Time out" class="nowrap">${r.timeOut ? esc(fmtDt(r.timeOut)) : '<span class="badge">In clubroom</span>'}</td>` +
+            `<td data-label="Event / Notes">${esc(r.notes || '—')}</td>` +
+          `</tr>`
+        ).join('')
+      : '<tr><td colspan="5" class="muted">No attendance records match your filters.</td></tr>';
+  }
+
+  function clearFormErrors() {
+    ['qr-title-err', 'qr-purpose-err', 'qr-opens-err', 'qr-closes-err'].forEach(id => { $(id).hidden = true; });
+  }
+
+  const qrPanel = $('qr-panel');
+  const toggleBtn = $('toggle-qr-btn');
+  function setPanelOpen(open) {
+    qrPanel.hidden = !open;
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      clearFormErrors();
+      const now = new Date();
+      $('qr-opens').value = toLocalInput(now);
+      $('qr-closes').value = toLocalInput(new Date(now.getTime() + 2 * 60 * 60 * 1000));
+      $('qr-title').focus();
+    }
+  }
+
+  toggleBtn.addEventListener('click', () => setPanelOpen(qrPanel.hidden));
+  $('cancel-qr-btn').addEventListener('click', () => setPanelOpen(false));
+
+  $('qr-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = $('qr-title').value.trim();
+    const purpose = $('qr-purpose').value;
+    const opensAt = $('qr-opens').value;
+    const closesAt = $('qr-closes').value;
+    const validRange = Boolean(opensAt && closesAt && new Date(closesAt) > new Date(opensAt));
+    $('qr-title-err').hidden = Boolean(title);
+    $('qr-purpose-err').hidden = Boolean(purpose);
+    $('qr-opens-err').hidden = Boolean(opensAt);
+    $('qr-closes-err').hidden = validRange;
+    if (!title || !purpose || !opensAt || !validRange) return;
+
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    const token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    const fullUrl = `${window.location.origin}/attendance.php?t=${token}`;
+    const url = fullUrl.length <= 78 ? fullUrl : `attendance.php?t=${token}`;
+    session = { title, purpose, opensAt, closesAt, token, url, closedEarly: false };
+    saveSession();
+    $('qr-form').reset();
+    setPanelOpen(false);
+    renderSession();
+    renderStats();
+    setStatus(`QR session "${title}" is now open. Display this code in the clubroom for members to scan.`);
+    statusEl.focus();
+  });
+
+  $('copy-qr-btn').addEventListener('click', () => {
+    if (!session) return;
+    navigator.clipboard?.writeText(session.url).then(
+      () => setStatus('Check-in link copied to clipboard.'),
+      () => setStatus('Clipboard access was blocked by the browser.')
+    );
+  });
+
+  $('close-qr-btn').addEventListener('click', () => {
+    if (!session) return;
+    session.closedEarly = true;
+    saveSession();
+    renderSession();
+    renderStats();
+    setStatus(`QR session "${session.title}" has been closed.`);
+  });
+
+  $('clear-filters-btn').addEventListener('click', () => {
+    $('f-search').value = '';
+    $('f-purpose').value = '';
+    $('f-date').value = '';
+    renderTable();
+  });
+  ['f-search', 'f-purpose', 'f-date'].forEach(id => $(id).addEventListener('input', renderTable));
+
+  renderStats();
+  renderSession();
+  renderTable();
+  setInterval(() => { if (session && !session.closedEarly) { renderSession(); renderStats(); } }, 30000);
+})();
+</script>
+</body>
+</html>
