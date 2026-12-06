@@ -7,7 +7,7 @@ if (!$post) { http_response_code(404); }
 $pageTitle = $post ? $post['title'] : 'Story not found'; $activePage = 'news';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="page-head"><div class="wrap"><p class="back"><a class="link" href="<?= h(site_url('news.php')) ?>">← All news</a></p><?php if ($post): ?><p class="t-label"><?= h($post['category']) ?> · <?= h(date('j M Y', strtotime($post['published_at']))) ?></p><h1><?= h($post['title']) ?></h1><?php if ($post['summary']): ?><p class="t-lead"><?= h($post['summary']) ?></p><?php endif; ?><?php else: ?><h1>Story not found</h1><p class="t-lead">This story may have been unpublished or removed.</p><?php endif; ?></div></section>
+<section class="page-head"><div class="wrap"><p class="back"><a class="back__link" href="<?= h(site_url('news.php')) ?>">← All news</a></p><?php if ($post): ?><p class="t-label"><?= h($post['category']) ?> · <?= h(date('j M Y', strtotime($post['published_at']))) ?></p><h1><?= h($post['title']) ?></h1><?php if ($post['summary']): ?><p class="t-lead"><?= h($post['summary']) ?></p><?php endif; ?><?php else: ?><h1>Story not found</h1><p class="t-lead">This story may have been unpublished or removed.</p><?php endif; ?></div></section>
 <?php if ($post): ?><article class="block"><div class="wrap">
   <?php if (preg_match('~^uploads/[a-f0-9_-]+\.(?:jpg|jpeg|png|webp)$~i', (string)$post['cover_image'])): ?><img class="post-cover" src="<?= h(site_url($post['cover_image'])) ?>" alt="<?= h($post['cover_alt']) ?>"><?php endif; ?>
   <div class="article-body mt-5"><p><?= nl2br(h($post['body'])) ?></p><?php if ($post['caption_by']): ?><p class="t-small muted">Story by <?= h($post['caption_by']) ?></p><?php endif; ?></div>

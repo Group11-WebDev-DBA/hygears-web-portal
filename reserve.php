@@ -10,7 +10,7 @@ if (isset($_GET['sent'])) $created = $_SESSION['created_request'] ?? null;
 unset($_SESSION['created_request']);
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="page-head"><div class="wrap"><p class="back"><a class="link" href="<?= h(site_url('tools.php')) ?>">← Back to tools</a></p><h1>Reserve a tool or supply</h1><p class="t-lead">Send your request for officer review. Your reference appears here after it is saved.</p></div></section>
+<section class="page-head"><div class="wrap"><p class="back"><a class="back__link" href="<?= h(site_url('tools.php')) ?>">← Back to tools</a></p><h1>Reserve a tool or supply</h1><p class="t-lead">Send your request for officer review. Your reference appears here after it is saved.</p></div></section>
 <section class="block"><div class="wrap grid">
   <div class="span-7">
     <?= flash_markup() ?>
