@@ -1,5 +1,22 @@
 (function () {
   'use strict';
+  const welcome = document.querySelector('#welcome-dialog');
+  if (welcome && typeof welcome.showModal === 'function') {
+    welcome.addEventListener('close', function () {
+      document.body.classList.remove('has-dialog');
+    });
+    welcome.querySelectorAll('[data-welcome-close]').forEach(function (button) {
+      button.addEventListener('click', function () { welcome.close(); });
+    });
+    welcome.addEventListener('click', function (event) {
+      if (event.target !== welcome) return;
+      const box = welcome.getBoundingClientRect();
+      const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+      if (outside) welcome.close();
+    });
+    welcome.showModal();
+    document.body.classList.add('has-dialog');
+  }
   const nav = document.querySelector('.nav');
   const toggle = document.querySelector('.nav__toggle');
   if (nav && toggle) {

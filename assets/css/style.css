@@ -489,7 +489,29 @@ td.nowrap { white-space: nowrap; }
   .aside-sticky { position: sticky; top: 104px; align-self: start; }
 }
 
-/* ---------- 22. Reduced motion ---------- */
+/* ---------- 22. Welcome dialog ---------- */
+.welcome {
+  width: min(calc(100vw - 32px), 520px);
+  max-height: calc(100vh - 32px);
+  margin: auto; padding: 0; border: 0; border-radius: var(--radius);
+  background: var(--bg); color: var(--ink);
+  box-shadow: 0 24px 64px rgba(20, 22, 26, 0.28);
+}
+.welcome::backdrop { background: rgba(20, 22, 26, 0.55); }
+.welcome__panel { position: relative; padding: var(--s-6); }
+.welcome__close {
+  position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border: 1px solid transparent; border-radius: 50%;
+  background: transparent; color: var(--muted); font: inherit; font-size: 26px; line-height: 1; cursor: pointer;
+}
+.welcome__close:hover { background: var(--surface); color: var(--ink); }
+.welcome h2 { margin-top: var(--s-2); }
+.welcome .t-lead { margin-top: var(--s-3); }
+.welcome__actions { display: grid; gap: var(--s-3); margin-top: var(--s-5); }
+.welcome__actions .btn { width: 100%; }
+body.has-dialog { overflow: hidden; }
+
+/* ---------- 23. Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .hero-copy > * { animation: none; }
 }
