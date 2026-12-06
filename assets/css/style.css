@@ -544,7 +544,7 @@ td.nowrap { white-space: nowrap; }
 }
 .welcome h2 {
   margin: var(--s-2) 0 0; font-weight: 700;
-  font-size: clamp(1.75rem, 3.6vw, 3rem); letter-spacing: 0.06em; line-height: 1.15;
+  font-size: clamp(1.75rem, 3.6vw, 3rem); letter-spacing: 0.02em; line-height: 1.15;
   text-transform: uppercase; color: var(--action-hover);
 }
 .welcome__lead { margin: var(--s-4) auto 0; max-width: 58ch; color: var(--muted); }
