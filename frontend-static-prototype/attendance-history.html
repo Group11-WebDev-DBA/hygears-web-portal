@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
 <style>
   .qr-layout { display: grid; gap: var(--s-5); align-items: start; }
   .qr-box { display: inline-flex; padding: var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -20,6 +21,12 @@
   .qr-dialog::backdrop { background: rgba(20, 22, 26, 0.65); }
   .qr-dialog svg { width: 100%; max-width: 340px; height: auto; margin: 0 auto; display: block; }
   @media (min-width: 640px) { .qr-layout { grid-template-columns: auto 1fr; } }
+  @media print {
+    header, footer, .page-head, .stat-grid, .post-status, #qr-panel, .dash-part, #active-qr-card .btn-row { display: none !important; }
+    #active-qr-card { border: 0; padding: 0; }
+    .qr-layout { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .qr-box svg { width: 320px; height: 320px; }
+  }
 </style>
 </head>
 <body data-page="attendance-history">
@@ -65,7 +72,7 @@
   <section class="block" aria-labelledby="stats-h">
     <div class="wrap">
       <h2 id="stats-h" class="visually-hidden">Attendance summary</h2>
-      <div class="stats" id="att-stats"></div>
+      <div class="stat-grid" id="att-stats"></div>
       <p class="post-status" id="att-status" role="status" tabindex="-1"></p>
 
       <!-- Active QR Session display (shown when a session is open or scheduled) -->
@@ -86,6 +93,7 @@
               <p class="t-small muted" id="qr-countdown"></p>
             </div>
             <div class="btn-row">
+              <button class="btn btn--primary btn--sm" type="button" id="print-qr-btn">Print QR</button>
               <button class="btn btn--primary btn--sm" type="button" id="display-qr-btn">Display QR</button>
               <button class="btn btn--secondary btn--sm" type="button" id="copy-qr-btn">Copy check-in link</button>
               <button class="btn btn--secondary btn--sm" type="button" id="close-qr-btn">Close session early</button>
@@ -135,7 +143,8 @@
             </div>
             <div class="field">
               <label for="qr-opens">Opens</label>
-              <input id="qr-opens" name="opens_at" type="datetime-local" required aria-describedby="qr-opens-err">
+              <span class="hint" id="qr-opens-hint">QR starts accepting scans at this time.</span>
+              <input id="qr-opens" name="opens_at" type="datetime-local" required aria-describedby="qr-opens-hint qr-opens-err">
               <p class="field__error" id="qr-opens-err" hidden>Choose when the QR opens.</p>
             </div>
             <div class="field">
@@ -384,10 +393,10 @@
     const st = session ? sessionState(session) : 'closed';
     const qrLabel = st === 'open' ? 'Open' : (st === 'scheduled' ? 'Scheduled' : 'Closed');
     $('att-stats').innerHTML =
-      `<div class="stat"><strong>${todayCount}</strong><span class="t-small muted">Check-ins today</span></div>` +
-      `<div class="stat"><strong>${qrLabel}</strong><span class="t-small muted">QR session</span></div>` +
-      `<div class="stat"><strong>${inRoom}</strong><span class="t-small muted">Currently in clubroom</span></div>` +
-      `<div class="stat"><strong>${logs.length}</strong><span class="t-small muted">Total records</span></div>`;
+      `<div class="stat-card"><strong>${todayCount}</strong>Check-ins today</div>` +
+      `<div class="stat-card"><strong>${qrLabel}</strong>QR session</div>` +
+      `<div class="stat-card"><strong>${inRoom}</strong>Currently in clubroom</div>` +
+      `<div class="stat-card"><strong>${logs.length}</strong>Total records</div>`;
   }
 
   function renderSession() {
@@ -483,6 +492,9 @@
     statusEl.focus();
   });
 
+  $('print-qr-btn').addEventListener('click', () => {
+    if (session) window.print();
+  });
   $('display-qr-btn').addEventListener('click', () => {
     if (session && $('qr-dialog').showModal) $('qr-dialog').showModal();
   });

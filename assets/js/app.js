@@ -664,8 +664,8 @@
       const newApps = apps.filter(function (a) { return a.status === 'New'; });
       const outOfStock = ITEMS.filter(function (i) { return availableNow(i, requests) === 0; });
 
-      $('#stats').innerHTML = [[pending.length, 'requests to review'], [overdue.length, 'items overdue'], [newApps.length, 'new applications'], [outOfStock.length, 'items out of stock']]
-        .map(function (s) { return `<div class="stat"><strong>${s[0]}</strong><span class="t-small">${s[1]}</span></div>`; }).join('');
+      $('#stats').innerHTML = [[pending.length, 'Requests to review'], [overdue.length, 'Items overdue'], [newApps.length, 'New applications'], [outOfStock.length, 'Items out of stock']]
+        .map(function (s) { return `<div class="stat-card"><strong>${s[0]}</strong>${s[1]}</div>`; }).join('');
 
       $('#t-pending').innerHTML = pending.length ? pending.map(function (r) {
         return `<tr><td data-label="Reference"><span class="mono">${r.ref}</span></td><td data-label="Student">${esc(r.name)}, ${esc(r.course)}</td>
