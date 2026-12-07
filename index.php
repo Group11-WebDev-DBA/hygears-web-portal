@@ -2,6 +2,7 @@
 require_once __DIR__ . '/includes/app.php';
 $pageTitle = 'Home';
 $activePage = 'home';
+$showWelcomeModal = true;
 $news = app_db()->query("SELECT post_id,title,category,summary,body,cover_image,cover_alt,published_at FROM post WHERE status='published' AND published_at <= NOW() ORDER BY published_at DESC, post_id DESC LIMIT 3")->fetch_all(MYSQLI_ASSOC);
 $items = app_db()->query("SELECT i.item_id,i.name,i.item_type,s.quantity_total_current AS quantity_total,i.description,i.image_path,c.name AS category_name,s.quantity_available FROM item i JOIN category c ON c.category_id=i.category_id JOIN v_item_stock s ON s.item_id=i.item_id WHERE i.is_active=1 AND s.quantity_available>0 ORDER BY i.name LIMIT 4")->fetch_all(MYSQLI_ASSOC);
 require __DIR__ . '/includes/header.php';

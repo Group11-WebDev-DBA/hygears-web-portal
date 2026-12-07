@@ -446,6 +446,42 @@ CREATE TABLE IF NOT EXISTS officer_account (
   CONSTRAINT fk_officer_account_member FOREIGN KEY (person_id) REFERENCES member (person_id)
 );
 
+-- Auditable history of each role assignment, including the actor and time.
+CREATE TABLE IF NOT EXISTS member_role_change (
+  role_change_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  person_id      INT UNSIGNED NOT NULL,
+  old_role_id    INT UNSIGNED NOT NULL,
+  new_role_id    INT UNSIGNED NOT NULL,
+  changed_by     INT UNSIGNED NOT NULL,
+  changed_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (role_change_id),
+  KEY idx_role_change_person_time (person_id, changed_at),
+  KEY idx_role_change_actor (changed_by),
+  CONSTRAINT fk_role_change_member FOREIGN KEY (person_id) REFERENCES member (person_id),
+  CONSTRAINT fk_role_change_old FOREIGN KEY (old_role_id) REFERENCES role (role_id),
+  CONSTRAINT fk_role_change_new FOREIGN KEY (new_role_id) REFERENCES role (role_id),
+  CONSTRAINT fk_role_change_actor FOREIGN KEY (changed_by) REFERENCES member (person_id)
+);
+
+-- Only a SHA-256 digest is stored; the emailed bearer token is single use.
+CREATE TABLE IF NOT EXISTS officer_invite (
+  invite_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  person_id   INT UNSIGNED NOT NULL,
+  email       VARCHAR(100) NOT NULL,
+  token_hash  CHAR(64) NOT NULL,
+  created_by  INT UNSIGNED NOT NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at  DATETIME NOT NULL,
+  used_at     DATETIME NULL,
+  revoked_at  DATETIME NULL,
+  PRIMARY KEY (invite_id),
+  UNIQUE KEY uq_officer_invite_token (token_hash),
+  KEY idx_officer_invite_member (person_id, created_at),
+  KEY idx_officer_invite_expiry (expires_at, used_at, revoked_at),
+  CONSTRAINT fk_officer_invite_member FOREIGN KEY (person_id) REFERENCES member (person_id),
+  CONSTRAINT fk_officer_invite_creator FOREIGN KEY (created_by) REFERENCES member (person_id)
+);
+
 -- Applications are retained independently from membership until accepted.
 CREATE TABLE IF NOT EXISTS application (
   application_id     INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -574,3 +610,48 @@ CREATE TABLE IF NOT EXISTS recruitment_settings (
   CONSTRAINT chk_recruitment_dates CHECK (closes_at > opens_at),
   CONSTRAINT fk_recruitment_updated_by FOREIGN KEY (updated_by) REFERENCES member (person_id)
 );
+
+-- Timed QR attendance sessions opened by officers.
+CREATE TABLE IF NOT EXISTS attendance_session (
+  session_id  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  event_title VARCHAR(80)  NOT NULL,
+  purpose_id  INT UNSIGNED NOT NULL,
+  token       CHAR(32)     NOT NULL,
+  opens_at    DATETIME     NOT NULL,
+  closes_at   DATETIME     NOT NULL,
+  closed_at   DATETIME     NULL,
+  created_by  INT UNSIGNED NOT NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (session_id),
+  UNIQUE KEY uq_att_session_token (token),
+  KEY idx_att_session_window (closed_at, closes_at, created_at),
+  CONSTRAINT chk_att_session_dates CHECK (closes_at > opens_at),
+  CONSTRAINT fk_att_session_purpose FOREIGN KEY (purpose_id) REFERENCES purpose (purpose_id),
+  CONSTRAINT fk_att_session_creator FOREIGN KEY (created_by) REFERENCES member (person_id)
+);
+
+-- Link QR check-ins to their session and prevent duplicate scans per session.
+DELIMITER $$
+DROP PROCEDURE IF EXISTS migrate_attendance_sessions$$
+CREATE PROCEDURE migrate_attendance_sessions()
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = DATABASE() AND table_name = 'attendance'
+                   AND column_name = 'session_id') THEN
+    ALTER TABLE attendance ADD COLUMN session_id INT UNSIGNED NULL AFTER notes;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.statistics
+                 WHERE table_schema = DATABASE() AND table_name = 'attendance'
+                   AND index_name = 'uq_attendance_session_person') THEN
+    ALTER TABLE attendance ADD UNIQUE KEY uq_attendance_session_person (session_id, person_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints
+                 WHERE constraint_schema = DATABASE() AND table_name = 'attendance'
+                   AND constraint_name = 'fk_attendance_session') THEN
+    ALTER TABLE attendance ADD CONSTRAINT fk_attendance_session
+      FOREIGN KEY (session_id) REFERENCES attendance_session (session_id);
+  END IF;
+END$$
+CALL migrate_attendance_sessions()$$
+DROP PROCEDURE migrate_attendance_sessions$$
+DELIMITER ;

@@ -4,6 +4,7 @@
 .notice a { overflow-wrap: anywhere; }
 .officer-nav { margin-top: var(--nav); background: var(--surface); border-bottom: 1px solid var(--line); }
 .officer-nav__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.officer-nav__link:first-child { grid-column: 1 / -1; }   /* phones: Dashboard on its own row, the other six in a 3 x 2 grid */
 .officer-nav__link { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 8px; border-bottom: 3px solid transparent; color: var(--ink); text-decoration: none; text-align: center; font-size: 15px; font-weight: 500; }
 .officer-nav__link:hover { border-bottom-color: var(--ink); color: var(--ink); }
 .officer-nav__link[aria-current="page"] { border-bottom-color: var(--action); font-weight: 700; }
@@ -19,6 +20,11 @@
 .inline-form input:not([type="hidden"]), .inline-form select { min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; }
 .inline-form input[type="number"] { width: 6rem; }
 .inline-form input:focus, .inline-form select:focus { outline: 2px solid var(--action); outline-offset: 1px; border-color: var(--ink); }
+.role-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 190px; }
+.role-control .field { max-width: 250px; }
+/* site.js appends its asterisk after the control inside these wrapping labels, where it sits alone on a line */
+.role-control .required-legend, .role-control .field > .required-mark { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .stack-form { display: grid; gap: 16px; max-width: 760px; }
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 24px; }
 .stat-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: var(--surface); }
@@ -65,11 +71,11 @@
   .table-stack .inline-form .required-legend { flex-basis: 100%; }
   .table-stack td form .btn { width: 100%; }
   .table-stack .application-review-form { display: grid; gap: 6px; max-width: 32rem; }
+  .table-stack .role-control { min-width: 0; max-width: 32rem; }
+  .table-stack .role-control .field { max-width: none; }
   .table-stack td a[href^="mailto:"], .table-stack td a[target="_blank"]:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (min-width: 640px) {
-  .officer-nav__list { display: flex; gap: 4px; }
-  .officer-nav__link { padding: 0 12px; }
   .inline-category-form, .stock-adjust-form { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
   .inline-category-form .required-legend, .stock-adjust-form .required-legend { flex-basis: 100%; }
   .stock-adjust-form .field { flex: 1 1 12rem; }
@@ -80,6 +86,11 @@
   .table-stack td[data-label] { padding-left: 11rem; }
   .table-stack td[data-label]::before { width: 10rem; }
 }
+@media (min-width: 768px) {
+  .officer-nav__list { display: flex; gap: 4px; }
+  .officer-nav__link { padding: 0 12px; }
+  .officer-nav__link:first-child { grid-column: auto; }
+}
 @media (min-width: 720px) {
   .inline-form { flex-wrap: nowrap; }
   .data-table td .btn { margin: 2px; }
@@ -89,4 +100,26 @@
   .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .stat-card { padding: 18px; }
   .application-review-form { min-width: 190px; }
+}
+.qr-layout { display: grid; gap: var(--s-5); align-items: start; }
+.qr-box { display: inline-flex; padding: var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.qr-box svg { width: 220px; height: 220px; display: block; }
+.qr-meta { display: grid; gap: var(--s-3); }
+.qr-dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-6); max-width: 440px; width: calc(100% - 32px); text-align: center; }
+.qr-dialog::backdrop { background: rgba(20, 22, 26, 0.65); }
+.qr-dialog svg { width: 100%; max-width: 340px; height: auto; margin: 0 auto; display: block; }
+@media (min-width: 640px) { .qr-layout { grid-template-columns: auto 1fr; } }
+.qr-box { justify-content: center; }   /* phones: the QR sits in the middle of its full-width box */
+.btn-row > form > .btn { width: 100%; }   /* a button inside a form matches the plain buttons stacked beside it */
+/* landscape phones: the full-size QR and its Close button fit on one screen */
+@media (max-height: 500px) {
+  .qr-dialog { padding: var(--s-3) var(--s-4); }
+  .qr-dialog svg { max-width: min(340px, 45vh); }
+  .qr-dialog > * + * { margin-top: var(--s-2); }
+}
+@media print {
+  header, footer, .officer-nav, .page-head, .stat-grid, .notice, .post-status, #qr-panel, .dash-part, #active-qr-card .btn-row { display: none !important; }
+  #active-qr-card { border: 0; padding: 0; }
+  .qr-layout { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .qr-box svg { width: 320px; height: 320px; }
 }

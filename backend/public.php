@@ -95,15 +95,92 @@ try {
     flash('success', 'Your application has been received. Officers will review it and contact you at the email provided.');
     redirect(site_url('join.php?sent=1'));
   }
+
+  if ($action === 'attendance_checkin') {
+    $token = strtolower(post_value('token', 32));
+    $studentNumber = strtoupper(post_value('student_number', 20));
+    $email = strtolower(post_value('email', 100));
+    $notes = post_value('notes', 255);
+    if (!preg_match('/^[a-f0-9]{32}$/', $token)) {
+      throw new InvalidArgumentException('This attendance QR link is invalid.');
+    }
+    if (!valid_student_number($studentNumber) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+      throw new InvalidArgumentException('Enter the student number and email on your active member record.');
+    }
+
+    $db = app_db();
+    $db->begin_transaction();
+    $sesStmt = $db->prepare(
+      'SELECT session_id, event_title, purpose_id, opens_at, closes_at, closed_at
+         FROM attendance_session
+        WHERE token = ?
+        LIMIT 1 FOR UPDATE'
+    );
+    $sesStmt->bind_param('s', $token);
+    $sesStmt->execute();
+    $session = $sesStmt->get_result()->fetch_assoc();
+    $sesStmt->close();
+    if (!$session) throw new DomainException('This attendance session could not be found.');
+    if ($session['closed_at'] !== null) throw new DomainException('This attendance session has been closed by an officer.');
+    $now = new DateTimeImmutable('now');
+    if ($now < new DateTimeImmutable($session['opens_at'])) throw new DomainException('This attendance session is not open yet.');
+    if ($now > new DateTimeImmutable($session['closes_at'])) throw new DomainException('This attendance session has already ended.');
+
+    $memberStmt = $db->prepare(
+      'SELECT m.person_id, p.first_name
+         FROM person p
+         JOIN member m ON m.person_id = p.person_id
+        WHERE p.student_id = ? AND LOWER(m.email) = ? AND m.is_active = 1
+        LIMIT 1 FOR UPDATE'
+    );
+    $memberStmt->bind_param('ss', $studentNumber, $email);
+    $memberStmt->execute();
+    $member = $memberStmt->get_result()->fetch_assoc();
+    $memberStmt->close();
+    if (!$member) {
+      throw new DomainException('We could not verify an active member with those details. Check the student number and registered email.');
+    }
+
+    $personId = (int)$member['person_id'];
+    $purposeId = (int)$session['purpose_id'];
+    $sessionId = (int)$session['session_id'];
+    $noteVal = $notes !== '' ? $notes : $session['event_title'];
+    $insStmt = $db->prepare('INSERT INTO attendance (person_id, purpose_id, time_in, notes, session_id) VALUES (?, ?, NOW(), ?, ?)');
+    $insStmt->bind_param('iisi', $personId, $purposeId, $noteVal, $sessionId);
+    try {
+      $insStmt->execute();
+    } catch (mysqli_sql_exception $exception) {
+      if ($exception->getCode() === 1062) {
+        throw new DomainException('Your attendance has already been recorded for this session.');
+      }
+      throw $exception;
+    }
+    $insStmt->close();
+    $db->commit();
+    clear_form_input('attendance');
+    flash('success', 'Attendance recorded for ' . $session['event_title'] . '. Welcome, ' . $member['first_name'] . '!');
+    redirect(site_url('attendance.php?t=' . urlencode($token) . '&checked_in=1'));
+  }
+
   throw new InvalidArgumentException('Unknown form action.');
 } catch (Throwable $exception) {
   if (isset($db) && $db instanceof mysqli) $db->rollback();
-  remember_form_input($action === 'application' ? 'join' : 'reserve');
+  $formKey = match ($action) {
+    'application' => 'join',
+    'attendance_checkin' => 'attendance',
+    default => 'reserve',
+  };
+  remember_form_input($formKey);
   if ($exception instanceof InvalidArgumentException || $exception instanceof DomainException) {
     flash('error', $exception->getMessage());
   } else {
     error_log('Hygears public action error: ' . $exception->getMessage());
     flash('error', 'We could not save that form right now. Please try again.');
+  }
+  if ($action === 'attendance_checkin') {
+    $tok = strtolower(trim((string)($_POST['token'] ?? '')));
+    $target = preg_match('/^[a-f0-9]{32}$/', $tok) ? 'attendance.php?t=' . urlencode($tok) : 'attendance.php';
+    redirect(site_url($target));
   }
   redirect(site_url($action === 'application' ? 'join.php' : 'reserve.php'));
 }

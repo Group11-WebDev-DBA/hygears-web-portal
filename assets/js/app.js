@@ -15,8 +15,7 @@
   }
 
   // Dates are kept as "YYYY-MM-DD" text, built from the phone's own clock.
-  // toISOString() is not used because it gives the UTC date, which is still
-  // yesterday in Manila before 8 AM.
+  // toISOString() is not used because it gives the UTC date
   function localDate(d) {
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');

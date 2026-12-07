@@ -2,10 +2,15 @@
 declare(strict_types=1);
 
 // Shared mysqli connection. Keep detailed connection errors in the PHP log.
-$configPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config.php';
+// Production can point HYGEARS_CONFIG_PATH at a secrets file outside the web root.
+// Local XAMPP continues to use the ignored project-root config.php by default.
+$externalConfigPath = getenv('HYGEARS_CONFIG_PATH');
+$configPath = is_string($externalConfigPath) && trim($externalConfigPath) !== ''
+  ? trim($externalConfigPath)
+  : dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config.php';
 if (!is_file($configPath)) {
   http_response_code(503);
-  exit('The site is not configured yet. Copy config.example.php to config.php and set the local database connection.');
+  exit('The site is not configured yet. Set HYGEARS_CONFIG_PATH or create config.php from config.example.php.');
 }
 
 require $configPath;
