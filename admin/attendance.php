@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/includes/app.php';
 $officer = require_officer();
 $pageTitle = 'Attendance history';
 $activePage = '';
+$officerPage = 'attendance';
 $db = app_db();
 
 $purposes = $db->query('SELECT purpose_id, name FROM purpose ORDER BY purpose_id')->fetch_all(MYSQLI_ASSOC);
@@ -92,8 +93,7 @@ require dirname(__DIR__) . '/includes/header.php';
 ?>
 <section class="page-head" aria-labelledby="page-h">
   <div class="wrap">
-    <p class="back"><a class="link" href="<?= h(site_url('admin/index.php')) ?>">&larr; Officer dashboard</a></p>
-    <div class="panel-head mt-3">
+    <div class="panel-head">
       <div>
         <p class="t-label">Officers only</p>
         <h1 id="page-h">Attendance history</h1>
@@ -137,8 +137,8 @@ require dirname(__DIR__) . '/includes/header.php';
             <p class="t-small muted" id="qr-countdown"></p>
           </div>
           <div class="btn-row">
-            <button class="btn btn--primary btn--sm" type="button" id="print-qr-btn">Print QR</button>
             <button class="btn btn--primary btn--sm" type="button" id="display-qr-btn">Display QR</button>
+            <button class="btn btn--secondary btn--sm" type="button" id="print-qr-btn">Print QR</button>
             <button class="btn btn--secondary btn--sm" type="button" id="copy-qr-btn">Copy check-in link</button>
             <form method="post" action="<?= h(site_url('backend/admin.php')) ?>" data-confirm="Close this QR attendance session early?">
               <?= csrf_field() ?>
@@ -239,12 +239,15 @@ require dirname(__DIR__) . '/includes/header.php';
           <input id="f-date" name="date" type="date" value="<?= h($dateFilter) ?>">
         </div>
         <div class="btn-row">
-          <button class="btn btn--primary" type="submit">Filter</button>
+          <button class="btn btn--secondary" type="submit">Filter</button>
         </div>
       </form>
 
+      <?php if (!$records): ?>
+        <p class="empty-state mt-3"><?= $hasFilters ? 'No attendance records match your filters.' : 'No attendance records have been recorded yet.' ?></p>
+      <?php else: ?>
       <div class="table-wrap mt-3">
-        <table class="table-stack">
+        <table class="data-table table-stack">
           <thead>
             <tr>
               <th>Member</th>
@@ -255,9 +258,6 @@ require dirname(__DIR__) . '/includes/header.php';
             </tr>
           </thead>
           <tbody>
-            <?php if (!$records): ?>
-              <tr><td colspan="5" class="muted"><?= $hasFilters ? 'No attendance records match your filters.' : 'No attendance records have been recorded yet.' ?></td></tr>
-            <?php else: ?>
               <?php foreach ($records as $row): ?>
                 <?php
                   $fullName = trim($row['first_name'] . ' ' . $row['last_name']);
@@ -294,10 +294,10 @@ require dirname(__DIR__) . '/includes/header.php';
                   <td data-label="Event / Notes"><?= h($eventOrNote) ?></td>
                 </tr>
               <?php endforeach; ?>
-            <?php endif; ?>
           </tbody>
         </table>
       </div>
+      <?php endif; ?>
     </section>
   </div>
 </section>

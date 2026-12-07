@@ -49,6 +49,7 @@ $pageBase = APP_BASE_URL;
     <a class="officer-nav__link" href="<?= h(site_url('admin/applications.php')) ?>"<?= $officerPage === 'applications' ? ' aria-current="page"' : '' ?>>Applications</a>
     <a class="officer-nav__link" href="<?= h(site_url('admin/members.php')) ?>"<?= $officerPage === 'members' ? ' aria-current="page"' : '' ?>>Members</a>
     <a class="officer-nav__link" href="<?= h(site_url('admin/posts.php')) ?>"<?= $officerPage === 'posts' ? ' aria-current="page"' : '' ?>>Posts</a>
+    <a class="officer-nav__link" href="<?= h(site_url('admin/attendance.php')) ?>"<?= $officerPage === 'attendance' ? ' aria-current="page"' : '' ?>>Attendance</a>
     <a class="officer-nav__link" href="<?= h(site_url('admin/settings.php')) ?>"<?= $officerPage === 'settings' ? ' aria-current="page"' : '' ?>>Recruitment</a>
   </div>
 </nav>

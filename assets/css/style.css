@@ -305,6 +305,7 @@ h2 .muted { font-weight: 500; }
 
 /* ---------- 15. Tools: filters and item cards with silhouettes ---------- */
 .filters { display: grid; grid-template-columns: 1fr; gap: var(--s-4); align-items: end; margin-bottom: var(--s-4); }
+.filters + [role="status"] { margin-bottom: var(--s-4); }   /* the result count never touches the cards under it */
 /* Tools / Consumables switch: real radio buttons, the checked one's label turns dark */
 .segmented { display: flex; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; height: 48px; }
 .segmented label { position: relative; flex: 1; display: flex; cursor: pointer; border-left: 1px solid var(--line-strong); }
@@ -408,7 +409,7 @@ td.nowrap { white-space: nowrap; }
 /* ---------- 19. Footer: charcoal band ---------- */
 .footer { background: var(--dark); color: #ffffff; padding: var(--s-7) 0 var(--s-6); }
 .footer h2, .footer h3 { color: #ffffff; }
-.footer a { color: #ffffff; display: inline-flex; align-items: center; min-height: 44px; }
+.footer a { color: #ffffff; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
 .footer a:hover { color: var(--dark-muted); }
 .footer .btn--primary:hover { color: #ffffff; }
 .footer p { color: var(--dark-muted); }
@@ -486,7 +487,7 @@ td.nowrap { white-space: nowrap; }
   .page-head { padding: calc(var(--nav) + 56px) 0 var(--s-7); }
   .grid > aside { margin-top: 0; }
   .block { padding: var(--s-7) 0 var(--s-8); }
-  .filters { grid-template-columns: 2fr 1fr auto; }
+  .filters { grid-template-columns: 2fr 1fr 1fr auto; }
   .filters .field--type { grid-column: auto; }
   .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cards--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -499,9 +500,12 @@ td.nowrap { white-space: nowrap; }
 /* ---------- 22. Welcome dialog ---------- */
 .welcome {
   width: min(calc(100vw - 48px), 1000px);
-  max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
+  max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
   margin: auto; padding: 0; border: 0; border-radius: 14px;
-  background: transparent; color: var(--ink); overflow: hidden;
+  background: transparent; color: var(--ink);
+  /* the dialog scrolls only if the content truly can't fit; the panel clips the wave so it never adds scroll */
+  overflow: hidden auto; overscroll-behavior: contain;
+  scrollbar-width: none; -ms-overflow-style: none;
   box-shadow: 0 32px 80px rgba(20, 22, 26, 0.35);
 }
 .welcome::backdrop {
@@ -512,12 +516,11 @@ td.nowrap { white-space: nowrap; }
 .welcome[open]::backdrop { animation: welcome-backdrop 300ms ease-out both; }
 .welcome__panel {
   position: relative; isolation: isolate; display: flex; flex-direction: column;
-  min-height: min(620px, calc(100vh - 48px)); max-height: calc(100vh - 32px);
-  overflow: hidden auto; padding: clamp(32px, 4vw, 48px) clamp(24px, 5vw, 64px) clamp(32px, 5vw, 64px);
+  min-height: min(620px, calc(100vh - 48px)); min-height: min(620px, calc(100dvh - 48px));
+  overflow: hidden; padding: clamp(32px, 4vw, 48px) clamp(24px, 5vw, 64px) clamp(32px, 5vw, 64px);
   border-radius: inherit; background: var(--bg);
-  scrollbar-width: none; -ms-overflow-style: none;
 }
-.welcome__panel::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.welcome::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* soft red wave behind the lower half, like PUP's modal artwork */
 .welcome__wave {
   position: absolute; z-index: -1; left: -8%; bottom: -6%; width: 116%; height: 46%;
@@ -538,8 +541,8 @@ td.nowrap { white-space: nowrap; }
 .welcome.is-closing::backdrop { animation: welcome-backdrop-out 300ms ease-out both; }
 .welcome.is-handoff, .welcome.is-handoff::backdrop { pointer-events: none; }
 .welcome__close {
-  position: absolute; z-index: 2; top: 14px; right: 16px; display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent;
+  position: absolute; z-index: 2; top: 12px; right: 14px; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
   color: var(--muted); font-size: 28px; line-height: 1; cursor: pointer;
   transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
 }
@@ -580,12 +583,22 @@ td.nowrap { white-space: nowrap; }
 .welcome__icon { flex: none; width: 20px; height: 20px; }
 body.has-dialog { overflow: hidden; }
 
+/* phones: tighter spacing and a logo sized by screen height, so the whole dialog fits without scrolling */
 @media (max-width: 719px) {
-  .welcome { width: calc(100vw - 32px); max-height: calc(100vh - 24px); }
-  .welcome__panel { min-height: 0; max-height: calc(100vh - 24px); padding: 28px 22px 32px; }
-  .welcome__body { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
-  .welcome__brand img { width: min(150px, 40vw); }
+  .welcome { width: calc(100vw - 32px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+  .welcome__panel { min-height: 0; padding: 24px 20px; }
+  .welcome__lead { margin-top: var(--s-3); }
+  .welcome__body { grid-template-columns: 1fr; gap: var(--s-4); margin-top: var(--s-4); }
+  .welcome__brand img { width: min(120px, 32vw); width: min(120px, 32vw, 15dvh); }
   .welcome__action { min-height: 52px; }
+}
+/* landscape phones: no room for the logo, so the three options sit in one row under the title */
+@media (orientation: landscape) and (max-height: 500px) {
+  .welcome__panel { min-height: 0; padding: 20px 16px; }
+  .welcome__brand { display: none; }
+  .welcome__body { grid-template-columns: 1fr; margin-top: var(--s-4); }
+  .welcome__actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+  .welcome__action { gap: 10px; padding: 0 12px; font-size: 15px; }
 }
 
 /* ---------- 23. Reduced motion ---------- */

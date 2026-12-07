@@ -10,7 +10,10 @@
 .officer-nav__link[aria-current="page"] { border-bottom-color: var(--action); font-weight: 700; }
 .officer-nav + .page-head { padding-top: 32px; }
 .admin-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-.admin-section { margin-top: 28px; }
+.admin-section { margin-top: var(--s-7); }   /* same 48px rhythm as .dash-part on the attendance page */
+.wrap > .admin-section:first-child { margin-top: 0; }
+.category-add { margin: 0 0 var(--s-5); }
+.admin-section > p + *, .admin-section > h3 + * { margin-top: var(--s-3); }   /* an intro line or sub-heading never touches the box under it */   /* the toggle sits above the item card, never touching it */
 .table-wrap { position: relative; width: 100%; overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; text-align: left; }
 .data-table th, .data-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -19,6 +22,12 @@
 .inline-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .inline-form input:not([type="hidden"]), .inline-form select { min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; }
 .inline-form input[type="number"] { width: 6rem; }
+/* restock's only required field has a screen-reader label, so site.js's legend explains an asterisk nobody sees */
+.inline-form:not(.application-review-form) > .required-legend { display: none; }
+/* a form card's own gap (or the panel head's margin) spaces its heading; .block h2's 24px margin on top of that doubled it */
+.form.form-card > h2, .panel-head h2 { margin-bottom: 0; }
+.panel-head .required-legend { flex-basis: 100%; }   /* site.js puts it after the heading; give it its own line, not the far right */
+.panel-head > .btn-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .inline-form input:focus, .inline-form select:focus { outline: 2px solid var(--action); outline-offset: 1px; border-color: var(--ink); }
 .role-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 190px; }
 .role-control .field { max-width: 250px; }
@@ -43,7 +52,7 @@
 .required-legend { margin: 0; color: var(--muted); font-size: var(--t-small); }
 .form-value { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .inline-category-form { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin-top: 12px; }
-.stock-adjust-form { display: flex; flex-direction: column; gap: 12px; max-width: 900px; }
+.stock-adjust-form { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }   /* same width as the item card above it */
 .application-review-form { display: grid; gap: 6px; }
 .application-review-form label { font-size: var(--t-small); }
 .item-image-preview { max-width: 200px; aspect-ratio: auto; object-fit: contain; background: var(--surface); }
@@ -68,7 +77,6 @@
   .table-stack .inline-form > *, .table-stack td > form { flex: 1 1 auto; }
   .table-stack .inline-form > input[type="number"] { flex: 0 0 6rem; }
   .table-stack .inline-form > input:not([type="number"]) { flex: 1 1 8rem; }
-  .table-stack .inline-form .required-legend { flex-basis: 100%; }
   .table-stack td form .btn { width: 100%; }
   .table-stack .application-review-form { display: grid; gap: 6px; max-width: 32rem; }
   .table-stack .role-control { min-width: 0; max-width: 32rem; }
@@ -100,6 +108,7 @@
   .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .stat-card { padding: 18px; }
   .application-review-form { min-width: 190px; }
+  .inline-form input[name="notes"] { width: 10rem; }   /* keeps the restock form narrow so the item column and actions fit */
 }
 .qr-layout { display: grid; gap: var(--s-5); align-items: start; }
 .qr-box { display: inline-flex; padding: var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
