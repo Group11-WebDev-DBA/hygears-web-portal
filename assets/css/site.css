@@ -40,3 +40,17 @@
   .inline-form { flex-wrap: nowrap; }
   .data-table td .btn { margin: 2px; }
 }
+.qr-layout { display: grid; gap: var(--s-5); align-items: start; }
+.qr-box { display: inline-flex; padding: var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.qr-box svg { width: 220px; height: 220px; display: block; }
+.qr-meta { display: grid; gap: var(--s-3); }
+.qr-dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-6); max-width: 440px; width: calc(100% - 32px); text-align: center; }
+.qr-dialog::backdrop { background: rgba(20, 22, 26, 0.65); }
+.qr-dialog svg { width: 100%; max-width: 340px; height: auto; margin: 0 auto; display: block; }
+@media (min-width: 640px) { .qr-layout { grid-template-columns: auto 1fr; } }
+@media print {
+  header, footer, .page-head, .stat-grid, .notice, .post-status, #qr-panel, .dash-part, #active-qr-card .btn-row { display: none !important; }
+  #active-qr-card { border: 0; padding: 0; }
+  .qr-layout { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .qr-box svg { width: 320px; height: 320px; }
+}

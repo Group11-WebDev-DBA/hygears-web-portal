@@ -610,3 +610,48 @@ CREATE TABLE IF NOT EXISTS recruitment_settings (
   CONSTRAINT chk_recruitment_dates CHECK (closes_at > opens_at),
   CONSTRAINT fk_recruitment_updated_by FOREIGN KEY (updated_by) REFERENCES member (person_id)
 );
+
+-- Timed QR attendance sessions opened by officers.
+CREATE TABLE IF NOT EXISTS attendance_session (
+  session_id  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  event_title VARCHAR(80)  NOT NULL,
+  purpose_id  INT UNSIGNED NOT NULL,
+  token       CHAR(32)     NOT NULL,
+  opens_at    DATETIME     NOT NULL,
+  closes_at   DATETIME     NOT NULL,
+  closed_at   DATETIME     NULL,
+  created_by  INT UNSIGNED NOT NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (session_id),
+  UNIQUE KEY uq_att_session_token (token),
+  KEY idx_att_session_window (closed_at, closes_at, created_at),
+  CONSTRAINT chk_att_session_dates CHECK (closes_at > opens_at),
+  CONSTRAINT fk_att_session_purpose FOREIGN KEY (purpose_id) REFERENCES purpose (purpose_id),
+  CONSTRAINT fk_att_session_creator FOREIGN KEY (created_by) REFERENCES member (person_id)
+);
+
+-- Link QR check-ins to their session and prevent duplicate scans per session.
+DELIMITER $$
+DROP PROCEDURE IF EXISTS migrate_attendance_sessions$$
+CREATE PROCEDURE migrate_attendance_sessions()
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = DATABASE() AND table_name = 'attendance'
+                   AND column_name = 'session_id') THEN
+    ALTER TABLE attendance ADD COLUMN session_id INT UNSIGNED NULL AFTER notes;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.statistics
+                 WHERE table_schema = DATABASE() AND table_name = 'attendance'
+                   AND index_name = 'uq_attendance_session_person') THEN
+    ALTER TABLE attendance ADD UNIQUE KEY uq_attendance_session_person (session_id, person_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints
+                 WHERE constraint_schema = DATABASE() AND table_name = 'attendance'
+                   AND constraint_name = 'fk_attendance_session') THEN
+    ALTER TABLE attendance ADD CONSTRAINT fk_attendance_session
+      FOREIGN KEY (session_id) REFERENCES attendance_session (session_id);
+  END IF;
+END$$
+CALL migrate_attendance_sessions()$$
+DROP PROCEDURE migrate_attendance_sessions$$
+DELIMITER ;

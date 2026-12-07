@@ -326,6 +326,43 @@ try {
     $personId = (int)$officer['person_id']; $openSql = $openDate->format('Y-m-d H:i:s'); $closeSql = $closeDate->format('Y-m-d H:i:s');
     $stmt = $db->prepare('INSERT INTO recruitment_settings (settings_id,cycle_key,display_name,opens_at,closes_at,is_enabled,updated_by) VALUES (1,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE cycle_key=VALUES(cycle_key),display_name=VALUES(display_name),opens_at=VALUES(opens_at),closes_at=VALUES(closes_at),is_enabled=VALUES(is_enabled),updated_by=VALUES(updated_by)');
     $stmt->bind_param('ssssii', $cycle, $displayName, $openSql, $closeSql, $enabled, $personId); $stmt->execute(); $stmt->close(); flash('success', 'Recruitment settings saved.');
+  } elseif ($action === 'attendance_session_open') {
+    $eventTitle = post_value('event_title', 80);
+    $purposeId = filter_var($_POST['purpose_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $opens = post_value('opens_at', 16);
+    $closes = post_value('closes_at', 16);
+    $openDate = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $opens); $openErrors = DateTimeImmutable::getLastErrors();
+    $closeDate = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $closes); $closeErrors = DateTimeImmutable::getLastErrors();
+    $openValid = $openDate && $openDate->format('Y-m-d\TH:i') === $opens && (!$openErrors || ($openErrors['warning_count'] === 0 && $openErrors['error_count'] === 0));
+    $closeValid = $closeDate && $closeDate->format('Y-m-d\TH:i') === $closes && (!$closeErrors || ($closeErrors['warning_count'] === 0 && $closeErrors['error_count'] === 0));
+    if ($eventTitle === '' || !$purposeId || !$openValid || !$closeValid || $closeDate <= $openDate) {
+      throw new InvalidArgumentException('Enter an event label, choose a purpose, and set a closing time later than the opening time.');
+    }
+    $stmt = $db->prepare('SELECT purpose_id FROM purpose WHERE purpose_id=? LIMIT 1');
+    $stmt->bind_param('i', $purposeId); $stmt->execute(); $purposeExists = $stmt->get_result()->fetch_row(); $stmt->close();
+    if (!$purposeExists) throw new DomainException('Selected purpose does not exist.');
+    $token = bin2hex(random_bytes(16));
+    $personId = (int)$officer['person_id'];
+    $openSql = $openDate->format('Y-m-d H:i:s');
+    $closeSql = $closeDate->format('Y-m-d H:i:s');
+    $stmt = $db->prepare('INSERT INTO attendance_session (event_title,purpose_id,token,opens_at,closes_at,created_by) VALUES (?,?,?,?,?,?)');
+    $stmt->bind_param('sisssi', $eventTitle, $purposeId, $token, $openSql, $closeSql, $personId);
+    $stmt->execute(); $stmt->close();
+    flash('success', 'QR session "' . $eventTitle . '" is ready. Display it in the clubroom for members to scan.');
+  } elseif ($action === 'attendance_session_close') {
+    $sessionId = filter_var($_POST['session_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$sessionId) throw new InvalidArgumentException('Choose a valid QR session.');
+    $stmt = $db->prepare('UPDATE attendance_session SET closed_at=NOW() WHERE session_id=? AND closed_at IS NULL');
+    $stmt->bind_param('i', $sessionId); $stmt->execute(); $affected = $stmt->affected_rows; $stmt->close();
+    if ($affected < 1) throw new DomainException('That QR session is already closed or could not be found.');
+    flash('success', 'QR attendance session closed.');
+  } elseif ($action === 'attendance_sign_out') {
+    $attendanceId = filter_var($_POST['attendance_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$attendanceId) throw new InvalidArgumentException('Choose a valid attendance record.');
+    $stmt = $db->prepare('UPDATE attendance SET time_out=IF(NOW()>time_in,NOW(),DATE_ADD(time_in,INTERVAL 1 SECOND)) WHERE attendance_id=? AND time_out IS NULL');
+    $stmt->bind_param('i', $attendanceId); $stmt->execute(); $affected = $stmt->affected_rows; $stmt->close();
+    if ($affected < 1) throw new DomainException('That attendance record is already signed out or could not be found.');
+    flash('success', 'Member marked as signed out.');
   } else throw new InvalidArgumentException('Unknown officer action.');
 } catch (Throwable $exception) {
   if (isset($db) && $db instanceof mysqli) $db->rollback();
