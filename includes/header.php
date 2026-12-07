@@ -15,8 +15,8 @@ $pageBase = APP_BASE_URL;
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= h(site_url('assets/css/style.css')) ?>">
-  <link rel="stylesheet" href="<?= h(site_url('assets/css/site.css')) ?>">
+  <link rel="stylesheet" href="<?= h(site_url('assets/css/style.css?v=' . filemtime(__DIR__ . '/../assets/css/style.css'))) ?>">
+  <link rel="stylesheet" href="<?= h(site_url('assets/css/site.css?v=' . filemtime(__DIR__ . '/../assets/css/site.css'))) ?>">
 </head>
 <body>
 <header class="nav">
