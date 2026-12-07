@@ -24,6 +24,7 @@ $pageBase = APP_BASE_URL;
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="<?= h(site_url('index.php')) ?>"><img src="<?= h(site_url('assets/img/hygears-logo.png')) ?>" alt="" width="32" height="32">PUP Hygears</a>
     <nav class="nav__links" id="site-menu" aria-label="Main">
+      <a class="nav__link" href="<?= h(site_url('index.php')) ?>"<?= $activePage === 'home' ? ' aria-current="page"' : '' ?>>Home</a>
       <a class="nav__link" href="<?= h(site_url('news.php')) ?>"<?= $activePage === 'news' ? ' aria-current="page"' : '' ?>>News</a>
       <a class="nav__link" href="<?= h(site_url('tools.php')) ?>"<?= $activePage === 'tools' ? ' aria-current="page"' : '' ?>>Tools</a>
       <a class="nav__link" href="<?= h(site_url('track.php')) ?>"<?= $activePage === 'track' ? ' aria-current="page"' : '' ?>>Track</a>

@@ -10,11 +10,11 @@ require __DIR__ . '/includes/header.php';
   <div class="wrap grid hero-split">
     <div class="hero-copy span-6">
       <p class="t-label">PUP student research organization</p>
-      <h1>Build what moves us forward.</h1>
-      <p class="t-lead">Hygears brings students together to design, build, and compete with energy-efficient vehicles. Members can reserve shared tools and materials for their projects.</p>
+      <h1>Gear up towards excellence</h1>
+      <p class="t-lead">Hygears started as PUP's vehicle development competitor, but today is a multidisciplinary student organization that brings together students who are passionate about engineering, research, innovation and technology.</p>
       <div class="btn-row"><a class="btn btn--primary" href="<?= h(site_url('tools.php')) ?>">Browse tools</a><a class="btn btn--secondary" href="<?= h(site_url('join.php')) ?>">Apply to join</a></div>
     </div>
-    <div class="hero-visual span-6"><img src="<?= h(site_url('assets/img/luna-night.jpg')) ?>" alt="The Luna electric vehicle beside the PUP Lagoon at night" width="1440" height="653"></div>
+    <div class="hero-visual span-6"><img src="<?= h(site_url('assets/img/General-Assembly-2026.jpg')) ?>" alt="Hygears General assembly 2026" width="1440" height="653"></div>
   </div>
 </section>
 <section class="block" aria-labelledby="how-h"><div class="wrap">

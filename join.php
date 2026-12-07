@@ -30,5 +30,5 @@ require __DIR__ . '/includes/header.php';
     <p class="form-note">Officers will review the application and contact you at the email provided.</p>
   </form>
   <?php else: ?><div class="form-card season-closed"><h2 class="h3-size">No applications are being accepted</h2><p>Check Hygears news or social channels for the next recruitment announcement.</p></div><?php endif; ?>
-</div><aside class="span-4 start-9 stack-5"><div class="frame frame--photo"><img src="<?= h(site_url('assets/img/team-luna.jpg')) ?>" alt="Hygears members around the Luna car" width="1435" height="645" loading="lazy"></div><h2 class="h3-size">The five committees</h2><ul class="rows"><li>Finance and Operations</li><li>Internal Affairs</li><li>Innovation and Research</li><li>External Affairs</li><li>Creative Media and Design</li></ul></aside></div></section>
+</div><aside class="span-4 start-9 stack-5"><div class="frame frame--photo"><img src="<?= h(site_url('assets/img/General-Assembly-2026.jpg')) ?>" alt="Hygears General assembly 2026" width="1435" height="645" loading="lazy"></div><h2 class="h3-size">The five committees</h2><ul class="rows"><li>Finance and Operations</li><li>Internal Affairs</li><li>Innovation and Research</li><li>External Affairs</li><li>Creative Media and Design</li></ul></aside></div></section>
 <?php require __DIR__ . '/includes/footer.php'; ?>
