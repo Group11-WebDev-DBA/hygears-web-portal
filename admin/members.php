@@ -14,16 +14,46 @@ require dirname(__DIR__) . '/includes/header.php';
 <section class="block"><div class="wrap">
   <?= flash_markup() ?>
   <?php if (!$members): ?><p class="empty-state">No member records have been added yet.</p><?php else: ?>
-  <div class="table-wrap"><table class="data-table table-stack"><thead><tr><th>Name</th><th>Student number</th><th>Role</th><th>Email</th><th>Status</th><th>Joined</th><th>Role control</th></tr></thead><tbody>
-  <?php foreach ($members as $member): ?><tr>
-    <td data-label="Name"><?= h($member['first_name'] . ' ' . $member['last_name']) ?></td><td data-label="Student number"><?= h($member['student_id']) ?></td><td data-label="Role"><?= h($member['role_name']) ?></td><td data-label="Email"><?= h($member['email'] ?? '—') ?></td><td data-label="Status"><?= $member['is_active'] ? 'Active' : 'Inactive' ?></td><td data-label="Joined"><?= h(date('j M Y', strtotime($member['joined_on']))) ?></td>
+  <div class="table-wrap"><table class="data-table table-stack"><thead><tr><th>Member</th><th>Role</th><th>Email</th><th>Status</th><th>Joined</th><th>Role control</th></tr></thead><tbody>
+  <?php foreach ($members as $member):
+    $fullName = $member['first_name'] . ' ' . $member['last_name'];
+    $hasActiveAccount = (bool)($member['account_active'] ?? false);
+    $needsInviteEmail = !$hasActiveAccount;
+    $showEmailNow = (bool)$member['can_approve'] && $needsInviteEmail;
+  ?><tr>
+    <td data-label="Member"><strong><?= h($fullName) ?></strong><br><span class="t-small muted mono"><?= h($member['student_id']) ?></span></td>
+    <td data-label="Role"><span class="badge"><?= h($member['role_name']) ?></span></td>
+    <td data-label="Email"><?= h($member['email'] ?? '—') ?></td>
+    <td data-label="Status"><?= $member['is_active'] ? 'Active' : 'Inactive' ?></td>
+    <td data-label="Joined" class="nowrap"><?= h(date('j M Y', strtotime($member['joined_on']))) ?></td>
     <td class="stack-full" data-label="Role control"><?php if ($member['is_active'] && (int)$member['person_id'] !== (int)$officer['person_id']): ?>
-      <form class="role-control" method="post" action="<?= h(site_url('backend/admin.php')) ?>"><?= csrf_field() ?><input type="hidden" name="_return" value="<?= h(site_url('admin/members.php')) ?>"><input type="hidden" name="action" value="member_role_change"><input type="hidden" name="person_id" value="<?= (int)$member['person_id'] ?>">
-        <label class="field"><span class="sr-only">Role for <?= h($member['first_name'] . ' ' . $member['last_name']) ?></span><select name="role_id" required><?php foreach ($roles as $role): ?><option value="<?= (int)$role['role_id'] ?>"<?= (int)$member['role_id'] === (int)$role['role_id'] ? ' selected' : '' ?>><?= h($role['name']) ?></option><?php endforeach; ?></select></label>
-        <?php if (!(bool)($member['account_active'] ?? false)): ?><label class="field"><span class="t-small">Officer login email (only needed for an approving role)</span><input type="email" name="officer_email" maxlength="100" value="<?= h($member['invite_email'] ?: ($member['email'] ?? '')) ?>" placeholder="name@example.com"></label><?php endif; ?>
-        <button class="btn btn--secondary btn--sm" type="submit">Save role</button>
+      <form class="role-control" method="post" action="<?= h(site_url('backend/admin.php')) ?>" data-has-account="<?= $hasActiveAccount ? '1' : '0' ?>">
+        <?= csrf_field() ?><input type="hidden" name="_return" value="<?= h(site_url('admin/members.php')) ?>"><input type="hidden" name="action" value="member_role_change"><input type="hidden" name="person_id" value="<?= (int)$member['person_id'] ?>">
+        <div class="role-control__row">
+          <label class="field"><span class="sr-only">Role for <?= h($fullName) ?></span><select name="role_id" required><?php foreach ($roles as $role): ?><option value="<?= (int)$role['role_id'] ?>" data-can-approve="<?= (int)$role['can_approve'] ?>"<?= (int)$member['role_id'] === (int)$role['role_id'] ? ' selected' : '' ?>><?= h($role['name']) ?></option><?php endforeach; ?></select></label>
+          <button class="btn btn--secondary btn--sm" type="submit">Save role</button>
+        </div>
+        <?php if ($needsInviteEmail): ?>
+          <label class="field role-control__email"<?= $showEmailNow ? '' : ' hidden' ?>><span class="t-small muted">Officer login email</span><input type="email" name="officer_email" maxlength="100" value="<?= h($member['invite_email'] ?: ($member['email'] ?? '')) ?>" placeholder="name@example.com"></label>
+        <?php endif; ?>
       </form>
-      <?php if ((bool)$member['can_approve'] && !(bool)($member['account_active'] ?? false)): ?><p class="t-small muted"><?php if ($member['invite_used']): ?>Setup link used. Resend to reset the login setup.<?php elseif ($member['invite_expires'] && strtotime($member['invite_expires']) > time()): ?>Setup link pending until <?= h(date('j M Y H:i', strtotime($member['invite_expires']))) ?>.<?php elseif ($member['invite_expires']): ?>Setup link expired.<?php else: ?>No login setup link has been sent.<?php endif; ?></p><form class="role-control" method="post" action="<?= h(site_url('backend/admin.php')) ?>"><?= csrf_field() ?><input type="hidden" name="_return" value="<?= h(site_url('admin/members.php')) ?>"><input type="hidden" name="action" value="member_invite_resend"><input type="hidden" name="person_id" value="<?= (int)$member['person_id'] ?>"><label class="field"><span class="t-small">Officer login email</span><input type="email" name="officer_email" maxlength="100" value="<?= h($member['invite_email'] ?: ($member['email'] ?? '')) ?>" placeholder="name@example.com" required></label><button class="btn btn--secondary btn--sm" type="submit">Send setup email</button></form><?php endif; ?>
+      <?php if ((bool)$member['can_approve']): ?>
+        <?php if ($hasActiveAccount): ?>
+          <p class="t-small muted role-control__status">Active officer login</p>
+        <?php else: ?>
+          <p class="t-small muted role-control__status"><?php if ($member['invite_used']): ?>Setup link used.<?php elseif ($member['invite_expires'] && strtotime($member['invite_expires']) > time()): ?>Setup link pending until <?= h(date('j M Y H:i', strtotime($member['invite_expires']))) ?>.<?php elseif ($member['invite_expires']): ?>Setup link expired.<?php else: ?>No login setup link sent yet.<?php endif; ?></p>
+          <details class="role-control__invite">
+            <summary class="link t-small">Send / resend setup email</summary>
+            <form class="role-control mt-2" method="post" action="<?= h(site_url('backend/admin.php')) ?>">
+              <?= csrf_field() ?><input type="hidden" name="_return" value="<?= h(site_url('admin/members.php')) ?>"><input type="hidden" name="action" value="member_invite_resend"><input type="hidden" name="person_id" value="<?= (int)$member['person_id'] ?>">
+              <div class="role-control__row">
+                <label class="field"><span class="sr-only">Officer login email</span><input type="email" name="officer_email" maxlength="100" value="<?= h($member['invite_email'] ?: ($member['email'] ?? '')) ?>" placeholder="name@example.com" required></label>
+                <button class="btn btn--secondary btn--sm" type="submit">Send link</button>
+              </div>
+            </form>
+          </details>
+        <?php endif; ?>
+      <?php endif; ?>
     <?php else: ?><span class="muted">Read only<?= (int)$member['person_id'] === (int)$officer['person_id'] ? ' (your account)' : '' ?></span><?php endif; ?></td>
   </tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
 

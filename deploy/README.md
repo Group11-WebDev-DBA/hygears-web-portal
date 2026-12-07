@@ -33,3 +33,58 @@ The demo requires the computer and both XAMPP services to remain running. It is 
 - Check that membership recruitment is closed, all seeded records are clearly synthetic, and uploads are empty and separate.
 - Confirm requests without the shared password receive HTTP 401, while requests with it reach the site; then verify the Secure/HttpOnly/SameSite session cookie, officer login/logout, and synthetic officer pages over the tunnel.
 - Confirm the origin port is not externally reachable, and stopping `cloudflared` makes the public URL unavailable.
+
+## Portal Cloudflare Tunnel (New Device & Credentials)
+
+Use `deploy/portal/` when you want to expose the main workspace (`C:\xampp\htdocs\hygears-web-portal`) over a password-gated Cloudflare Quick Tunnel on a loopback-only Apache VirtualHost (`127.0.0.1:8082`).
+
+> **Warning:** Unlike `deploy/demo/`, this exposes your live local `hygears_db` database and `uploads/` directory to anyone who has the Basic Auth password (officer login is still required for `admin/`).
+
+### 1. Prerequisites on a new device
+
+1. Complete the local XAMPP setup in the root [README](../README.md) so `C:\xampp\htdocs\hygears-web-portal\config.php` and `hygears_db` work on `http://localhost/hygears-web-portal/`.
+2. Install Cloudflare's `cloudflared` CLI (for example, `winget install Cloudflare.cloudflared` or from Cloudflare's official downloads page).
+3. Start **Apache** and **MySQL** in the XAMPP Control Panel.
+
+### 2. First-time setup (generate new credentials)
+
+From `C:\xampp\htdocs\hygears-web-portal`, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\portal\setup-portal-tunnel.ps1 -NewCredentials
+```
+
+This creates:
+- `C:\xampp\hygears-portal-access.htpasswd` (bcrypt password hash outside `htdocs`)
+- `C:\xampp\hygears-portal-access.txt` (ACL-restricted file with the `portal` username and generated 32-character password)
+- `C:\xampp\apache\conf\extra\httpd-hygears-portal.conf` (loopback-only vhost on `127.0.0.1:8082` with `SetEnv HTTPS on` and Basic Auth)
+
+If Apache is running elevated from the XAMPP Control Panel, the script will tell you to click **Stop** and **Start** on **Apache** in the XAMPP Control Panel so port `8082` begins listening.
+
+*(Optional)* If `C:\xampp\hygears-demo-access.htpasswd` already exists from a prior demo setup and you want to reuse those credentials instead, omit `-NewCredentials`.
+
+### 3. Rotating or setting up new credentials later
+
+To replace existing portal credentials with a newly generated password, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\portal\setup-portal-tunnel.ps1 -ResetCredentials
+```
+
+If Apache is running elevated, restart **Apache** in the XAMPP Control Panel afterwards.
+
+### 4. Starting and stopping the tunnel
+
+Run from `C:\xampp\htdocs\hygears-web-portal`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\portal\start-portal-tunnel.ps1
+```
+
+Or paste this full-path command into `Win + R` (keeps the window open if an error occurs):
+
+```powershell
+powershell -NoExit -ExecutionPolicy Bypass -File "C:\xampp\htdocs\hygears-web-portal\deploy\portal\start-portal-tunnel.ps1"
+```
+
+Keep the terminal window open while using the generated `https://*.trycloudflare.com` URL. Press `Ctrl+C` (or close the window) to stop the tunnel. Each run generates a new random URL; if you use features that depend on `$APP_PUBLIC_URL` (officer invite emails or QR attendance links), update `$APP_PUBLIC_URL` in `config.php` to match the new URL (or leave it blank so QR links use the current request host).

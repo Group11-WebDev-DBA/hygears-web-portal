@@ -4,9 +4,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $origin = 'http://127.0.0.1:8082'
-$credentialsPath = 'C:\xampp\hygears-demo-access.txt'
+$portalCredentialsPath = 'C:\xampp\hygears-portal-access.txt'
+$demoCredentialsPath = 'C:\xampp\hygears-demo-access.txt'
+$credentialsPath = if (Test-Path -LiteralPath $portalCredentialsPath) { $portalCredentialsPath } else { $demoCredentialsPath }
 if (-not (Test-Path -LiteralPath $credentialsPath)) {
-  throw "Shared password file is missing: $credentialsPath."
+  throw "Shared password file is missing ($portalCredentialsPath or $demoCredentialsPath). Run deploy\portal\setup-portal-tunnel.ps1 -NewCredentials first."
 }
 $credentialText = Get-Content -LiteralPath $credentialsPath -Raw
 $username = [regex]::Match($credentialText, '(?m)^Username: ([A-Za-z0-9_-]+)\r?$').Groups[1].Value

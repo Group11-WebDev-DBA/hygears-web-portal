@@ -200,3 +200,4 @@ The `frontend-static-prototype/` prototype saves demo behavior in browser `local
 - [Officer area notes](admin/README.md)
 - [Shared PHP code notes](includes/README.md)
 - [Interface requirements](ui-requirements.md)
+- [Deployment and Cloudflare tunnel setup](deploy/README.md)

@@ -228,4 +228,15 @@
     itemSelect.addEventListener('change', updateReturn);
     updateReturn();
   }
+  document.querySelectorAll('.role-control[data-has-account]').forEach(function (form) {
+    const roleSelect = form.querySelector('select[name="role_id"]');
+    const emailWrap = form.querySelector('.role-control__email');
+    if (!roleSelect || !emailWrap || form.dataset.hasAccount === '1') return;
+    const toggleEmail = function () {
+      const opt = roleSelect.options[roleSelect.selectedIndex];
+      emailWrap.hidden = !(opt && opt.dataset.canApprove === '1');
+    };
+    roleSelect.addEventListener('change', toggleEmail);
+    toggleEmail();
+  });
 })();

@@ -29,8 +29,13 @@
 .panel-head .required-legend { flex-basis: 100%; }   /* site.js puts it after the heading; give it its own line, not the far right */
 .panel-head > .btn-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .inline-form input:focus, .inline-form select:focus { outline: 2px solid var(--action); outline-offset: 1px; border-color: var(--ink); }
-.role-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 190px; }
-.role-control .field { max-width: 250px; }
+.role-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 220px; }
+.role-control__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.role-control__row .field { flex: 1 1 130px; min-width: 0; }
+.role-control__email { max-width: 260px; }
+.role-control__status { margin: 6px 0 0; }
+.role-control__invite { margin-top: 4px; }
+.role-control__invite summary { cursor: pointer; }
 /* site.js appends its asterisk after the control inside these wrapping labels, where it sits alone on a line */
 .role-control .required-legend, .role-control .field > .required-mark { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -114,8 +119,10 @@
 .qr-box { display: inline-flex; padding: var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
 .qr-box svg { width: 220px; height: 220px; display: block; }
 .qr-meta { display: grid; gap: var(--s-3); }
-.qr-dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-6); max-width: 440px; width: calc(100% - 32px); text-align: center; }
-.qr-dialog::backdrop { background: rgba(20, 22, 26, 0.65); }
+.qr-dialog { border: 1px solid var(--line); border-radius: 14px; padding: var(--s-6); max-width: 440px; width: calc(100% - 32px); text-align: center; box-shadow: 0 24px 64px rgba(20, 22, 26, 0.3); }
+.qr-dialog::backdrop { background: rgba(20, 22, 26, 0.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.manage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 760px; }
+.manage-list__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .qr-dialog svg { width: 100%; max-width: 340px; height: auto; margin: 0 auto; display: block; }
 @media (min-width: 640px) { .qr-layout { grid-template-columns: auto 1fr; } }
 .qr-box { justify-content: center; }   /* phones: the QR sits in the middle of its full-width box */

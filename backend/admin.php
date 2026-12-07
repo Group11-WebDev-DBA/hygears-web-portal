@@ -186,6 +186,16 @@ try {
     $stmt = $db->prepare('INSERT INTO category (name) VALUES (?)');
     $stmt->bind_param('s', $name); $stmt->execute(); $stmt->close();
     flash('success', 'Category added. It is now available in the item form.');
+  } elseif ($action === 'category_remove') {
+    $categoryId = filter_var($_POST['category_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$categoryId) throw new InvalidArgumentException('Choose a valid category.');
+    $check = $db->prepare('SELECT COUNT(*) AS total FROM item WHERE category_id=?');
+    $check->bind_param('i', $categoryId); $check->execute(); $inUse = (int)$check->get_result()->fetch_assoc()['total']; $check->close();
+    if ($inUse > 0) throw new DomainException("This category cannot be removed because $inUse item(s) still use it. Reassign or remove those items first.");
+    $stmt = $db->prepare('DELETE FROM category WHERE category_id=?');
+    $stmt->bind_param('i', $categoryId); $stmt->execute(); $affected = $stmt->affected_rows; $stmt->close();
+    if ($affected < 1) throw new DomainException('Category not found.');
+    flash('success', 'Category removed.');
   } elseif ($action === 'stock_adjust') {
     $itemId = filter_var($_POST['item_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $delta = filter_var($_POST['quantity_delta'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => -1000000, 'max_range' => 1000000]]);
@@ -363,6 +373,41 @@ try {
     $stmt->bind_param('i', $attendanceId); $stmt->execute(); $affected = $stmt->affected_rows; $stmt->close();
     if ($affected < 1) throw new DomainException('That attendance record is already signed out or could not be found.');
     flash('success', 'Member marked as signed out.');
+  } elseif ($action === 'purpose_save') {
+    $name = post_value('purpose_name', 50);
+    if ($name === '') throw new InvalidArgumentException('Enter a purpose name.');
+    $stmt = $db->prepare('INSERT INTO purpose (name) VALUES (?)');
+    $stmt->bind_param('s', $name); $stmt->execute(); $stmt->close();
+    flash('success', 'Purpose added.');
+  } elseif ($action === 'purpose_remove') {
+    $purposeId = filter_var($_POST['purpose_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$purposeId) throw new InvalidArgumentException('Choose a valid purpose.');
+    $check = $db->prepare('SELECT (SELECT COUNT(*) FROM attendance WHERE purpose_id=?) + (SELECT COUNT(*) FROM attendance_session WHERE purpose_id=?) + (SELECT COUNT(*) FROM item_request WHERE purpose_id=?) AS refs');
+    $check->bind_param('iii', $purposeId, $purposeId, $purposeId); $check->execute(); $inUse = (int)$check->get_result()->fetch_assoc()['refs']; $check->close();
+    if ($inUse > 0) throw new DomainException('This purpose cannot be removed because existing attendance, session, or request records reference it.');
+    $stmt = $db->prepare('DELETE FROM purpose WHERE purpose_id=?');
+    $stmt->bind_param('i', $purposeId); $stmt->execute(); $affected = $stmt->affected_rows; $stmt->close();
+    if ($affected < 1) throw new DomainException('Purpose not found.');
+    flash('success', 'Purpose removed.');
+  } elseif ($action === 'password_change') {
+    $currentPassword = (string)($_POST['current_password'] ?? '');
+    $newPassword = (string)($_POST['new_password'] ?? '');
+    $confirmPassword = (string)($_POST['confirm_password'] ?? '');
+    if ($currentPassword === '') throw new InvalidArgumentException('Enter your current password.');
+    if (strlen($newPassword) < 12 || strlen($newPassword) > 200) throw new InvalidArgumentException('Choose a new password that is at least 12 characters long.');
+    if (!hash_equals($newPassword, $confirmPassword)) throw new InvalidArgumentException('The new passwords do not match.');
+    $personId = (int)$officer['person_id'];
+    $stmt = $db->prepare('SELECT password_hash FROM officer_account WHERE person_id=? AND is_active=1 LIMIT 1');
+    $stmt->bind_param('i', $personId); $stmt->execute(); $account = $stmt->get_result()->fetch_assoc(); $stmt->close();
+    if (!$account || !password_verify($currentPassword, $account['password_hash'])) {
+      throw new DomainException('Your current password is incorrect.');
+    }
+    $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+    if ($newHash === false) throw new RuntimeException('Password update failed.');
+    $stmt = $db->prepare('UPDATE officer_account SET password_hash=? WHERE person_id=?');
+    $stmt->bind_param('si', $newHash, $personId); $stmt->execute(); $stmt->close();
+    session_regenerate_id(true);
+    flash('success', 'Your password has been updated.');
   } else throw new InvalidArgumentException('Unknown officer action.');
 } catch (Throwable $exception) {
   if (isset($db) && $db instanceof mysqli) $db->rollback();

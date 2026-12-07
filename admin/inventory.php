@@ -4,7 +4,7 @@ $officer = require_officer();
 $pageTitle = 'Inventory';
 $activePage = '';
 $officerPage = 'inventory';
-$categories = app_db()->query('SELECT category_id,name FROM category ORDER BY name')->fetch_all(MYSQLI_ASSOC);
+$categories = app_db()->query('SELECT c.category_id,c.name,COUNT(i.item_id) AS item_count FROM category c LEFT JOIN item i ON i.category_id=c.category_id GROUP BY c.category_id,c.name ORDER BY c.name')->fetch_all(MYSQLI_ASSOC);
 $items = app_db()->query('SELECT i.item_id,i.category_id,i.name,i.item_type,i.quantity_total,s.quantity_total_current,i.reorder_level,i.description,i.image_path,i.is_active,c.name AS category_name,s.quantity_available FROM item i JOIN category c ON c.category_id=i.category_id JOIN v_item_stock s ON s.item_id=i.item_id ORDER BY i.is_active DESC,i.name')->fetch_all(MYSQLI_ASSOC);
 $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT) ?: 0;
 $editing = null;
@@ -23,10 +23,31 @@ require dirname(__DIR__) . '/includes/header.php';
 <section class="page-head"><div class="wrap"><h1>Inventory</h1><p class="t-lead">Maintain the catalogue, illustrations, and auditable stock levels.</p></div></section>
 <section class="block"><div class="wrap">
   <?= flash_markup() ?>
-  <details class="admin-section category-add"><summary class="btn btn--secondary">Add a category</summary><form class="form form-card inline-category-form" method="post" action="<?= h(site_url('backend/admin.php')) ?>">
-    <?= csrf_field() ?><input type="hidden" name="action" value="category_save"><input type="hidden" name="_return" value="<?= h($pageReturn) ?>">
-    <div class="field"><label for="category_name">Category name</label><input id="category_name" name="category_name" maxlength="50" required></div><button class="btn btn--primary" type="submit">Save category</button>
-  </form></details>
+  <details class="admin-section category-add"><summary class="btn btn--secondary">Manage categories</summary>
+    <div class="form-card stack-4 mt-3">
+      <form class="form inline-category-form" method="post" action="<?= h(site_url('backend/admin.php')) ?>">
+        <?= csrf_field() ?><input type="hidden" name="action" value="category_save"><input type="hidden" name="_return" value="<?= h($pageReturn) ?>">
+        <div class="field"><label for="category_name">New category name</label><input id="category_name" name="category_name" maxlength="50" required></div><button class="btn btn--primary" type="submit">Save category</button>
+      </form>
+      <?php if ($categories): ?>
+        <ul class="manage-list" aria-label="Existing categories">
+          <?php foreach ($categories as $category): $used = (int)$category['item_count']; ?>
+            <li class="manage-list__item">
+              <span><strong><?= h($category['name']) ?></strong> <span class="t-small muted">(<?= $used ?> item<?= $used === 1 ? '' : 's' ?>)</span></span>
+              <?php if ($used === 0): ?>
+                <form method="post" action="<?= h(site_url('backend/admin.php')) ?>" data-confirm="Remove category <?= h($category['name']) ?>?">
+                  <?= csrf_field() ?><input type="hidden" name="action" value="category_remove"><input type="hidden" name="_return" value="<?= h($pageReturn) ?>"><input type="hidden" name="category_id" value="<?= (int)$category['category_id'] ?>">
+                  <button class="btn btn--secondary btn--sm" type="submit">Remove</button>
+                </form>
+              <?php else: ?>
+                <span class="t-small muted">In use</span>
+              <?php endif; ?>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+    </div>
+  </details>
 
   <form class="form form-card stack-form" method="post" action="<?= h(site_url('backend/admin.php')) ?>" enctype="multipart/form-data">
     <?= csrf_field() ?><input type="hidden" name="action" value="inventory_save"><input type="hidden" name="_return" value="<?= h($pageReturn) ?>"><input type="hidden" name="item_id" value="<?= (int)($editing['item_id'] ?? 0) ?>">

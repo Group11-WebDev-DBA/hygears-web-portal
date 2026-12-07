@@ -541,12 +541,13 @@ td.nowrap { white-space: nowrap; }
 .welcome.is-closing::backdrop { animation: welcome-backdrop-out 300ms ease-out both; }
 .welcome.is-handoff, .welcome.is-handoff::backdrop { pointer-events: none; }
 .welcome__close {
-  position: absolute; z-index: 2; top: 12px; right: 14px; display: inline-flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
-  color: var(--muted); font-size: 28px; line-height: 1; cursor: pointer;
-  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+  position: absolute; z-index: 2; top: 14px; right: 14px; display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--bg);
+  color: var(--muted); cursor: pointer;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out, border-color 0.2s ease-in-out;
 }
-.welcome__close:hover { background: var(--surface); color: var(--ink); }
+.welcome__close:hover { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+.welcome__close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .welcome__head { max-width: 760px; margin: 0 auto; text-align: center; }
 .welcome__eyebrow {
   margin: 0; font-size: 0.8rem; font-weight: 600;
@@ -565,21 +566,30 @@ td.nowrap { white-space: nowrap; }
 .welcome__brand { display: flex; justify-content: center; }
 .welcome__brand img {
   width: min(230px, 48vw); height: auto;
-  box-shadow: 0 18px 40px rgba(20, 22, 26, 0.22);
+  filter: drop-shadow(0 14px 28px rgba(20, 22, 26, 0.2));
 }
 .welcome__actions { display: grid; gap: var(--s-3); }
 .welcome__action {
   display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 0 20px;
-  border: 1px solid var(--action); border-radius: 8px; background: var(--action); color: #ffffff;
+  border: 1px solid var(--action); border-radius: 10px; background: var(--action); color: #ffffff;
   font: inherit; font-size: 16px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08) inset;
-  transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, padding-left 0.2s ease-in-out;
+  box-shadow: 0 4px 12px rgba(195, 28, 21, 0.16);
+  transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, transform 0.18s ease-out, box-shadow 0.2s ease-in-out;
 }
 .welcome__action:hover {
-  padding-left: 26px; border-color: var(--action-hover); background: var(--action-hover); color: #ffffff;
+  transform: translateY(-1px); border-color: var(--action-hover); background: var(--action-hover); color: #ffffff;
+  box-shadow: 0 6px 16px rgba(195, 28, 21, 0.24);
 }
-.welcome__action:focus-visible { outline: none; }
-.welcome__action.is-active { outline: 2px solid #ffffff; outline-offset: -5px; }
+.welcome__action--secondary {
+  background: var(--bg); color: var(--ink); border-color: var(--line-strong);
+  box-shadow: 0 2px 6px rgba(20, 22, 26, 0.06);
+}
+.welcome__action--secondary:hover {
+  background: var(--surface); color: var(--ink); border-color: var(--action);
+  box-shadow: 0 4px 12px rgba(20, 22, 26, 0.1);
+}
+.welcome__action:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.welcome__action.is-active { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--action); }
 .welcome__icon { flex: none; width: 20px; height: 20px; }
 body.has-dialog { overflow: hidden; }
 

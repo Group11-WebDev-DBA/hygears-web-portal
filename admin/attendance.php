@@ -6,7 +6,14 @@ $activePage = '';
 $officerPage = 'attendance';
 $db = app_db();
 
-$purposes = $db->query('SELECT purpose_id, name FROM purpose ORDER BY purpose_id')->fetch_all(MYSQLI_ASSOC);
+$purposes = $db->query(
+  'SELECT u.purpose_id, u.name,
+          (SELECT COUNT(*) FROM attendance a WHERE a.purpose_id = u.purpose_id)
+          + (SELECT COUNT(*) FROM attendance_session s WHERE s.purpose_id = u.purpose_id)
+          + (SELECT COUNT(*) FROM item_request q WHERE q.purpose_id = u.purpose_id) AS usage_count
+     FROM purpose u
+    ORDER BY u.purpose_id'
+)->fetch_all(MYSQLI_ASSOC);
 
 $activeSession = $db->query(
   "SELECT s.session_id, s.event_title, s.purpose_id, u.name AS purpose_name, s.token, s.opens_at, s.closes_at, s.closed_at
@@ -210,6 +217,42 @@ require dirname(__DIR__) . '/includes/header.php';
     </section>
 
     <section class="dash-part" aria-labelledby="history-h">
+      <details class="admin-section mb-4">
+        <summary class="btn btn--secondary">Manage purposes</summary>
+        <div class="form-card stack-4 mt-3">
+          <form class="form inline-category-form" method="post" action="<?= h(site_url('backend/admin.php')) ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="purpose_save">
+            <input type="hidden" name="_return" value="<?= h(site_url('admin/attendance.php')) ?>">
+            <div class="field">
+              <label for="purpose_name">New purpose name</label>
+              <input id="purpose_name" name="purpose_name" maxlength="50" required placeholder="e.g. Competition prep">
+            </div>
+            <button class="btn btn--primary" type="submit">Save purpose</button>
+          </form>
+          <?php if ($purposes): ?>
+            <ul class="manage-list" aria-label="Existing purposes">
+              <?php foreach ($purposes as $purpose): $used = (int)$purpose['usage_count']; ?>
+                <li class="manage-list__item">
+                  <span><strong><?= h($purpose['name']) ?></strong> <span class="t-small muted">(<?= $used ?> record<?= $used === 1 ? '' : 's' ?>)</span></span>
+                  <?php if ($used === 0): ?>
+                    <form method="post" action="<?= h(site_url('backend/admin.php')) ?>" data-confirm="Remove purpose <?= h($purpose['name']) ?>?">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="action" value="purpose_remove">
+                      <input type="hidden" name="_return" value="<?= h(site_url('admin/attendance.php')) ?>">
+                      <input type="hidden" name="purpose_id" value="<?= (int)$purpose['purpose_id'] ?>">
+                      <button class="btn btn--secondary btn--sm" type="submit">Remove</button>
+                    </form>
+                  <?php else: ?>
+                    <span class="t-small muted">In use</span>
+                  <?php endif; ?>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+        </div>
+      </details>
+
       <div class="panel-head">
         <h2 id="history-h">Attendance log</h2>
         <div class="btn-row">
