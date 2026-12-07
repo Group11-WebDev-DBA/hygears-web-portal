@@ -2,43 +2,113 @@
 .notice--success { border-left-color: #167345; }
 .notice--error { border-left-color: var(--action); }
 .notice a { overflow-wrap: anywhere; }
+.officer-nav { margin-top: var(--nav); background: var(--surface); border-bottom: 1px solid var(--line); }
+.officer-nav__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.officer-nav__link:first-child { grid-column: 1 / -1; }   /* phones: Dashboard on its own row, the other six in a 3 x 2 grid */
+.officer-nav__link { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 8px; border-bottom: 3px solid transparent; color: var(--ink); text-decoration: none; text-align: center; font-size: 15px; font-weight: 500; }
+.officer-nav__link:hover { border-bottom-color: var(--ink); color: var(--ink); }
+.officer-nav__link[aria-current="page"] { border-bottom-color: var(--action); font-weight: 700; }
+.officer-nav + .page-head { padding-top: 32px; }
 .admin-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-.admin-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 28px; }
-.admin-section { margin-top: 28px; }
-.table-wrap { width: 100%; overflow-x: auto; }
+.admin-section { margin-top: var(--s-7); }   /* same 48px rhythm as .dash-part on the attendance page */
+.wrap > .admin-section:first-child { margin-top: 0; }
+.category-add { margin: 0 0 var(--s-5); }
+.admin-section > p + *, .admin-section > h3 + * { margin-top: var(--s-3); }   /* an intro line or sub-heading never touches the box under it */   /* the toggle sits above the item card, never touching it */
+.table-wrap { position: relative; width: 100%; overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; text-align: left; }
 .data-table th, .data-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .data-table th { background: var(--surface); font-size: var(--t-small); }
 .data-table td .btn { margin: 3px; }
 .inline-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.inline-form input:not([type="hidden"]), .inline-form select { min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; }
+.inline-form input[type="number"] { width: 6rem; }
+/* restock's only required field has a screen-reader label, so site.js's legend explains an asterisk nobody sees */
+.inline-form:not(.application-review-form) > .required-legend { display: none; }
+/* a form card's own gap (or the panel head's margin) spaces its heading; .block h2's 24px margin on top of that doubled it */
+.form.form-card > h2, .panel-head h2 { margin-bottom: 0; }
+.panel-head .required-legend { flex-basis: 100%; }   /* site.js puts it after the heading; give it its own line, not the far right */
+.panel-head > .btn-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.inline-form input:focus, .inline-form select:focus { outline: 2px solid var(--action); outline-offset: 1px; border-color: var(--ink); }
 .role-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 190px; }
 .role-control .field { max-width: 250px; }
+/* site.js appends its asterisk after the control inside these wrapping labels, where it sits alone on a line */
+.role-control .required-legend, .role-control .field > .required-mark { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .stack-form { display: grid; gap: 16px; max-width: 760px; }
-.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 24px 0; }
-.stat-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; background: var(--surface); }
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 24px; }
+.stat-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: var(--surface); }
 .stat-card strong { display: block; font-size: 1.6rem; }
 .muted { color: var(--muted); }
 .empty-state { padding: 22px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); }
 .field input[type="checkbox"] { width: auto; min-height: 0; }
-.check-row { display: flex; align-items: center; gap: 10px; }
+.check-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .tool__art img { object-fit: contain; }
 .article-body { max-width: 70ch; }
-.article-body p { margin: 0 0 1.2em; white-space: pre-line; }
+.article-body p { margin: 0 0 1.2em; }
 .post-cover { width: 100%; max-height: 520px; object-fit: cover; border-radius: var(--radius); }
 .post-cover-small { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; }
 .form-note { color: var(--muted); font-size: var(--t-small); }
 .required-mark { color: var(--action); font-weight: 700; }
 .required-legend { margin: 0; color: var(--muted); font-size: var(--t-small); }
 .form-value { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
-.inline-category-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; max-width: 760px; margin-top: 12px; }
-.stock-adjust-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; max-width: 900px; }
-.application-review-form { min-width: 190px; display: grid; gap: 6px; }
+.inline-category-form { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin-top: 12px; }
+.stock-adjust-form { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }   /* same width as the item card above it */
+.application-review-form { display: grid; gap: 6px; }
 .application-review-form label { font-size: var(--t-small); }
-.item-image-preview { max-width: 360px; }
+.item-image-preview { max-width: 200px; aspect-ratio: auto; object-fit: contain; background: var(--surface); }
+/* phones and tablets: each row of a .table-stack table becomes a card and each cell shows its column name (data-label).
+   max-width on purpose: the table is the laptop layout, so changing it below 1024px is simpler than undoing cards above it. */
+@media (max-width: 1023px) {
+  .table-wrap { border: 0; border-radius: 0; background: none; overflow: visible; }
+  .table-stack thead { display: none; }
+  .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; }
+  .table-stack tr { margin-bottom: 12px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .table-stack td { padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .table-stack tr:last-child td { border-bottom: 1px solid var(--line); }
+  .table-stack tr td:last-child { border-bottom: 0; }
+  .table-stack td.mono { font-size: var(--t-small); }
+  /* the column name sits in a left column of the card, the value on the right */
+  .table-stack td[data-label] { position: relative; min-height: 44px; padding-left: 7.5rem; }
+  .table-stack td[data-label]::before { content: attr(data-label); position: absolute; top: 13px; left: 0; width: 7rem; color: var(--muted); font-family: var(--font); font-size: var(--t-label); font-weight: 600; line-height: 1.55; }
+  .table-stack td.stack-full { padding-left: 0; }   /* cells holding a form: name above, form at full width */
+  .table-stack td.stack-full::before { position: static; display: block; width: auto; margin-bottom: 6px; }
+  .table-stack td .btn { margin: 0; }
+  .table-stack .inline-form { display: flex; flex-wrap: wrap; gap: 8px; }
+  .table-stack .inline-form > *, .table-stack td > form { flex: 1 1 auto; }
+  .table-stack .inline-form > input[type="number"] { flex: 0 0 6rem; }
+  .table-stack .inline-form > input:not([type="number"]) { flex: 1 1 8rem; }
+  .table-stack td form .btn { width: 100%; }
+  .table-stack .application-review-form { display: grid; gap: 6px; max-width: 32rem; }
+  .table-stack .role-control { min-width: 0; max-width: 32rem; }
+  .table-stack .role-control .field { max-width: none; }
+  .table-stack td a[href^="mailto:"], .table-stack td a[target="_blank"]:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (min-width: 640px) {
+  .inline-category-form, .stock-adjust-form { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+  .inline-category-form .required-legend, .stock-adjust-form .required-legend { flex-basis: 100%; }
+  .stock-adjust-form .field { flex: 1 1 12rem; }
+  .item-image-preview { max-width: 360px; aspect-ratio: 16 / 9; object-fit: cover; }
+}
+/* tablets: a wider name column */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .table-stack td[data-label] { padding-left: 11rem; }
+  .table-stack td[data-label]::before { width: 10rem; }
+}
+@media (min-width: 768px) {
+  .officer-nav__list { display: flex; gap: 4px; }
+  .officer-nav__link { padding: 0 12px; }
+  .officer-nav__link:first-child { grid-column: auto; }
+}
 @media (min-width: 720px) {
   .inline-form { flex-wrap: nowrap; }
   .data-table td .btn { margin: 2px; }
+}
+@media (min-width: 1024px) {
+  .officer-nav + .page-head { padding-top: 48px; }
+  .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stat-card { padding: 18px; }
+  .application-review-form { min-width: 190px; }
+  .inline-form input[name="notes"] { width: 10rem; }   /* keeps the restock form narrow so the item column and actions fit */
 }
 .qr-layout { display: grid; gap: var(--s-5); align-items: start; }
 .qr-box { display: inline-flex; padding: var(--s-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -48,8 +118,16 @@
 .qr-dialog::backdrop { background: rgba(20, 22, 26, 0.65); }
 .qr-dialog svg { width: 100%; max-width: 340px; height: auto; margin: 0 auto; display: block; }
 @media (min-width: 640px) { .qr-layout { grid-template-columns: auto 1fr; } }
+.qr-box { justify-content: center; }   /* phones: the QR sits in the middle of its full-width box */
+.btn-row > form > .btn { width: 100%; }   /* a button inside a form matches the plain buttons stacked beside it */
+/* landscape phones: the full-size QR and its Close button fit on one screen */
+@media (max-height: 500px) {
+  .qr-dialog { padding: var(--s-3) var(--s-4); }
+  .qr-dialog svg { max-width: min(340px, 45vh); }
+  .qr-dialog > * + * { margin-top: var(--s-2); }
+}
 @media print {
-  header, footer, .page-head, .stat-grid, .notice, .post-status, #qr-panel, .dash-part, #active-qr-card .btn-row { display: none !important; }
+  header, footer, .officer-nav, .page-head, .stat-grid, .notice, .post-status, #qr-panel, .dash-part, #active-qr-card .btn-row { display: none !important; }
   #active-qr-card { border: 0; padding: 0; }
   .qr-layout { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .qr-box svg { width: 320px; height: 320px; }

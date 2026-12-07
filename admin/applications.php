@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/includes/app.php';
 $officer = require_officer();
 $pageTitle = 'Applications';
 $activePage = '';
+$officerPage = 'applications';
 $statusFilter = trim((string)($_GET['status'] ?? 'new'));
 if (!in_array($statusFilter, ['new', 'reviewing', 'accepted', 'rejected', 'all'], true)) $statusFilter = 'new';
 $queryStatus = $statusFilter === 'all' ? '' : $statusFilter;
@@ -20,14 +21,14 @@ $applications = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
 require dirname(__DIR__) . '/includes/header.php';
 ?>
-<section class="page-head"><div class="wrap"><p class="t-label"><a class="link" href="<?= h(site_url('admin/index.php')) ?>">← Dashboard</a></p><h1>Membership applications</h1><p class="t-lead">Accepting creates or links an active Member record. Phone and Facebook details are optional.</p></div></section>
+<section class="page-head"><div class="wrap"><h1>Membership applications</h1><p class="t-lead">Accepting creates or links an active Member record. Phone and Facebook details are optional.</p></div></section>
 <section class="block"><div class="wrap">
   <?= flash_markup() ?>
   <form class="filters--news" method="get"><div class="field"><label for="status-filter">Status</label><select id="status-filter" name="status"><option value="new"<?= $statusFilter === 'new' ? ' selected' : '' ?>>New</option><option value="reviewing"<?= $statusFilter === 'reviewing' ? ' selected' : '' ?>>Reviewing</option><option value="accepted"<?= $statusFilter === 'accepted' ? ' selected' : '' ?>>Accepted</option><option value="rejected"<?= $statusFilter === 'rejected' ? ' selected' : '' ?>>Declined</option><option value="all"<?= $statusFilter === 'all' ? ' selected' : '' ?>>All</option></select></div><button class="btn btn--secondary" type="submit">Filter</button></form>
   <?php if (!$applications): ?>
     <p class="empty-state">No applications match this filter.</p>
   <?php else: ?>
-    <div class="table-wrap"><table class="data-table"><thead><tr><th>Applicant</th><th>Course / section</th><th>Committee</th><th>Reason</th><th>Cycle / status</th><th>Update</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="data-table table-stack"><thead><tr><th>Applicant</th><th>Course / section</th><th>Committee</th><th>Reason</th><th>Cycle / status</th><th>Update</th></tr></thead><tbody>
     <?php foreach ($applications as $application):
       $suggestedFirst = (string)($application['applicant_first_name'] ?? '');
       $suggestedLast = (string)($application['applicant_last_name'] ?? '');
@@ -42,11 +43,11 @@ require dirname(__DIR__) . '/includes/header.php';
       $safeFacebookUrl = $facebookParts && strtolower((string)($facebookParts['scheme'] ?? '')) === 'https' && in_array($facebookHost, ['facebook.com', 'www.facebook.com', 'm.facebook.com'], true) ? $facebookUrl : '';
     ?>
       <tr>
-        <td><strong><?= h($application['full_name']) ?></strong><br><?= h($application['student_id']) ?><br><a href="mailto:<?= h($application['email']) ?>"><?= h($application['email']) ?></a><?php if ($safeFacebookUrl !== ''): ?><br><a href="<?= h($safeFacebookUrl) ?>" target="_blank" rel="noopener noreferrer">Facebook profile</a><?php endif; ?><br>Phone: <?= h($application['contact_number'] ?? 'not provided') ?><br><span class="t-small muted">Submitted <?= h(date('j M Y', strtotime($application['submitted_at']))) ?></span></td>
-        <td><?= h($application['course']) ?> · <?= h($application['year_section']) ?></td>
-        <td><?= h($application['preferred_committee']) ?></td>
-        <td><?= nl2br(h($application['reason'])) ?></td>
-        <td><?= h($application['recruitment_cycle']) ?><br><strong><?= h(ucfirst($application['status'])) ?></strong><?php if ($application['member_person_id'] !== null): ?><br><span class="t-small">Member record added</span><?php elseif ($application['status'] === 'accepted'): ?><br><span class="t-small">Member record still needed</span><?php endif; ?></td>
+        <td data-label="Applicant"><strong><?= h($application['full_name']) ?></strong><br><?= h($application['student_id']) ?><br><a href="mailto:<?= h($application['email']) ?>"><?= h($application['email']) ?></a><?php if ($safeFacebookUrl !== ''): ?><br><a href="<?= h($safeFacebookUrl) ?>" target="_blank" rel="noopener noreferrer">Facebook profile</a><?php endif; ?><br>Phone: <?= h($application['contact_number'] ?? 'not provided') ?><br><span class="t-small muted">Submitted <?= h(date('j M Y', strtotime($application['submitted_at']))) ?></span></td>
+        <td data-label="Course / section"><?= h($application['course']) ?> · <?= h($application['year_section']) ?></td>
+        <td data-label="Committee"><?= h($application['preferred_committee']) ?></td>
+        <td data-label="Reason"><?= nl2br(h($application['reason'])) ?></td>
+        <td data-label="Cycle / status"><?= h($application['recruitment_cycle']) ?><br><strong><?= h(ucfirst($application['status'])) ?></strong><?php if ($application['member_person_id'] !== null): ?><br><span class="t-small">Member record added</span><?php elseif ($application['status'] === 'accepted'): ?><br><span class="t-small">Member record still needed</span><?php endif; ?></td>
         <td><form class="inline-form application-review-form" method="post" action="<?= h(site_url('backend/admin.php')) ?>">
           <?= csrf_field() ?>
           <input type="hidden" name="_return" value="<?= h(site_url('admin/applications.php?status=' . rawurlencode($statusFilter))) ?>">
