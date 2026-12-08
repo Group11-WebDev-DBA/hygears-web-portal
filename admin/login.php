@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/app.php';
 if (!empty($_SESSION['officer_person_id'])) redirect(site_url('admin/index.php'));
 $pageTitle = 'Officer sign in'; $activePage = '';

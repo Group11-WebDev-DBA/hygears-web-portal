@@ -1,13 +1,37 @@
 <?php
 require_once dirname(__DIR__) . '/includes/app.php';
 $officer = require_officer();
-$pageTitle = 'Officer dashboard'; $activePage = '';
+$pageTitle = 'Officer dashboard';
+$activePage = '';
 $officerPage = 'dashboard';
-$pending = app_db()->query("SELECT q.request_id,q.request_code,q.requested_at,q.pickup_date,q.status,p.first_name,p.last_name,p.student_id,GROUP_CONCAT(CONCAT(i.name,' × ',rl.quantity) ORDER BY i.name SEPARATOR ', ') AS items,MIN(rl.due_date) AS due_date FROM item_request q JOIN member m ON m.person_id=q.requested_by JOIN person p ON p.person_id=m.person_id LEFT JOIN request_line rl ON rl.request_id=q.request_id LEFT JOIN item i ON i.item_id=rl.item_id WHERE q.status='pending' GROUP BY q.request_id ORDER BY q.requested_at")->fetch_all(MYSQLI_ASSOC);
-$activeRequests = app_db()->query("SELECT q.request_id,q.request_code,q.status,q.pickup_date,p.first_name,p.last_name,p.student_id,GROUP_CONCAT(CONCAT(i.name,' × ',rl.quantity) ORDER BY i.name SEPARATOR ', ') AS items,MIN(rl.due_date) AS due_date FROM item_request q JOIN member m ON m.person_id=q.requested_by JOIN person p ON p.person_id=m.person_id LEFT JOIN request_line rl ON rl.request_id=q.request_id LEFT JOIN item i ON i.item_id=rl.item_id WHERE q.status IN ('approved','picked_up') GROUP BY q.request_id ORDER BY q.pickup_date")->fetch_all(MYSQLI_ASSOC);
-$stock = app_db()->query('SELECT item_id,name,item_type,quantity_available,reorder_level FROM v_item_stock WHERE is_active=1 ORDER BY name')->fetch_all(MYSQLI_ASSOC);
-$apps = app_db()->query("SELECT application_id,full_name,student_id,course,year_section,preferred_committee,status,submitted_at FROM application ORDER BY submitted_at DESC LIMIT 10")->fetch_all(MYSQLI_ASSOC);
+$db = app_db();
+
+// ---------------------------------------------------------------------------
+// Data queries
+// ---------------------------------------------------------------------------
+
+function fetch_pending_requests(mysqli $db): array {
+  return $db->query("SELECT q.request_id,q.request_code,q.requested_at,q.pickup_date,q.status,p.first_name,p.last_name,p.student_id,GROUP_CONCAT(CONCAT(i.name,' × ',rl.quantity) ORDER BY i.name SEPARATOR ', ') AS items,MIN(rl.due_date) AS due_date FROM item_request q JOIN member m ON m.person_id=q.requested_by JOIN person p ON p.person_id=m.person_id LEFT JOIN request_line rl ON rl.request_id=q.request_id LEFT JOIN item i ON i.item_id=rl.item_id WHERE q.status='pending' GROUP BY q.request_id ORDER BY q.requested_at")->fetch_all(MYSQLI_ASSOC);
+}
+
+function fetch_active_requests(mysqli $db): array {
+  return $db->query("SELECT q.request_id,q.request_code,q.status,q.pickup_date,p.first_name,p.last_name,p.student_id,GROUP_CONCAT(CONCAT(i.name,' × ',rl.quantity) ORDER BY i.name SEPARATOR ', ') AS items,MIN(rl.due_date) AS due_date FROM item_request q JOIN member m ON m.person_id=q.requested_by JOIN person p ON p.person_id=m.person_id LEFT JOIN request_line rl ON rl.request_id=q.request_id LEFT JOIN item i ON i.item_id=rl.item_id WHERE q.status IN ('approved','picked_up') GROUP BY q.request_id ORDER BY q.pickup_date")->fetch_all(MYSQLI_ASSOC);
+}
+
+function fetch_stock_overview(mysqli $db): array {
+  return $db->query('SELECT item_id,name,item_type,quantity_available,reorder_level FROM v_item_stock WHERE is_active=1 ORDER BY name')->fetch_all(MYSQLI_ASSOC);
+}
+
+function fetch_recent_applications(mysqli $db, int $limit = 10): array {
+  return $db->query("SELECT application_id,full_name,student_id,course,year_section,preferred_committee,status,submitted_at FROM application ORDER BY submitted_at DESC LIMIT " . (int)$limit)->fetch_all(MYSQLI_ASSOC);
+}
+
+$pending = fetch_pending_requests($db);
+$activeRequests = fetch_active_requests($db);
+$stock = fetch_stock_overview($db);
+$apps = fetch_recent_applications($db);
 $newApps = count(array_filter($apps, fn($application) => $application['status'] === 'new'));
+
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 <section class="page-head"><div class="wrap"><div class="admin-title"><div><h1>Good day, <?= h($officer['first_name']) ?></h1><p class="t-lead">Review requests, check stock, and manage Hygears updates.</p></div><form method="post" action="<?= h(site_url('backend/auth.php')) ?>"><?= csrf_field() ?><input type="hidden" name="action" value="logout"><button class="btn btn--secondary" type="submit">Sign out</button></form></div></div></section>

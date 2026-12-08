@@ -19,14 +19,26 @@ if (PHP_SAPI !== 'cli' && session_status() !== PHP_SESSION_ACTIVE) {
   session_start();
 }
 
+// ---------------------------------------------------------------------------
+// Pure output helpers
+// ---------------------------------------------------------------------------
+
 function h(mixed $value): string {
   return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+
+// ---------------------------------------------------------------------------
+// Database access
+// ---------------------------------------------------------------------------
 
 function app_db(): mysqli {
   global $conn;
   return $conn;
 }
+
+// ---------------------------------------------------------------------------
+// CSRF protection
+// ---------------------------------------------------------------------------
 
 function csrf_token(): string {
   if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -45,10 +57,18 @@ function require_csrf(): void {
   }
 }
 
+// ---------------------------------------------------------------------------
+// HTTP helpers
+// ---------------------------------------------------------------------------
+
 function redirect(string $location): never {
   header('Location: ' . $location, true, 303);
   exit;
 }
+
+// ---------------------------------------------------------------------------
+// Flash messages
+// ---------------------------------------------------------------------------
 
 function flash(string $kind, string $message): void {
   $_SESSION['flash'] = ['kind' => $kind, 'message' => $message];
@@ -67,6 +87,11 @@ function flash_markup(?array $message = null): string {
   return '<p class="' . $class . '" role="status">' . h($message['message'] ?? '') . '</p>';
 }
 
+// ---------------------------------------------------------------------------
+// Form input helpers
+// ---------------------------------------------------------------------------
+
+/** Edge wrapper — reads directly from $_POST. */
 function post_value(string $name, int $max = 1000): string {
   $value = trim((string)($_POST[$name] ?? ''));
   if (mb_strlen($value, 'UTF-8') > $max) throw new InvalidArgumentException('One of the form fields is too long.');
@@ -92,6 +117,10 @@ function clear_form_input(string $form): void {
   unset($_SESSION['old_form_input'][$form]);
 }
 
+// ---------------------------------------------------------------------------
+// Officer authentication gate
+// ---------------------------------------------------------------------------
+
 function require_officer(bool $approver = true): array {
   if (empty($_SESSION['officer_person_id'])) redirect(site_url('admin/login.php'));
   $stmt = app_db()->prepare(
@@ -115,6 +144,10 @@ function require_officer(bool $approver = true): array {
   return $officer;
 }
 
+// ---------------------------------------------------------------------------
+// URL helpers
+// ---------------------------------------------------------------------------
+
 function site_url(string $path = ''): string {
   return APP_BASE_URL . '/' . ltrim($path, '/');
 }
@@ -125,6 +158,10 @@ function set_error(string $message): never {
   if (!str_starts_with($return, APP_BASE_URL . '/') || str_contains($return, "\r") || str_contains($return, "\n")) $return = site_url('index.php');
   redirect($return);
 }
+
+// ---------------------------------------------------------------------------
+// Domain helpers
+// ---------------------------------------------------------------------------
 
 function active_recruitment_settings(): ?array {
   $result = app_db()->query('SELECT * FROM recruitment_settings WHERE settings_id = 1 LIMIT 1');
@@ -151,6 +188,10 @@ function available_stock(int $itemId, bool $lock = false): ?int {
   return $row ? (int)$row['quantity_available'] : null;
 }
 
+// ---------------------------------------------------------------------------
+// Pure validation helpers
+// ---------------------------------------------------------------------------
+
 function request_reference(): string {
   return 'HYG-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(16)));
 }
@@ -170,6 +211,10 @@ function request_status_label(string $status): string {
     'rejected' => 'Declined', 'completed' => 'Returned / completed', default => 'Unknown',
   };
 }
+
+// ---------------------------------------------------------------------------
+// Render helpers — return HTML strings
+// ---------------------------------------------------------------------------
 
 function tool_image_path(array $item): ?string {
   $path = (string)($item['image_path'] ?? '');
@@ -299,3 +344,17 @@ function post_card(array $post): string {
     . '</li>';
 }
 
+/**
+ * Render a post body for display.
+ * New posts store sanitised HTML; legacy posts store plain text.
+ * Detects plain-text bodies (no block-level tags) and converts them on the fly.
+ */
+function render_post_body(string $body): string {
+  if ($body === '') return '';
+  if (!preg_match('/<(p|h[2-4]|ul|ol|blockquote|figure)\b/i', $body)) {
+    // Legacy plain text — convert to paragraphs, then escape.
+    $paras = preg_split('/\n{2,}/', trim($body));
+    return implode('', array_map(fn($p) => '<p>' . nl2br(htmlspecialchars($p, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>', $paras));
+  }
+  return $body; // already sanitised HTML from the rich-text editor
+}

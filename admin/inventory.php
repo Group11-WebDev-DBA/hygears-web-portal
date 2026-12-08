@@ -4,20 +4,37 @@ $officer = require_officer();
 $pageTitle = 'Inventory';
 $activePage = '';
 $officerPage = 'inventory';
-$categories = app_db()->query('SELECT c.category_id,c.name,COUNT(i.item_id) AS item_count FROM category c LEFT JOIN item i ON i.category_id=c.category_id GROUP BY c.category_id,c.name ORDER BY c.name')->fetch_all(MYSQLI_ASSOC);
-$items = app_db()->query('SELECT i.item_id,i.category_id,i.name,i.item_type,i.quantity_total,s.quantity_total_current,i.reorder_level,i.description,i.image_path,i.is_active,c.name AS category_name,s.quantity_available FROM item i JOIN category c ON c.category_id=i.category_id JOIN v_item_stock s ON s.item_id=i.item_id ORDER BY i.is_active DESC,i.name')->fetch_all(MYSQLI_ASSOC);
+$db = app_db();
+
+// ---------------------------------------------------------------------------
+// Data queries
+// ---------------------------------------------------------------------------
+
+function fetch_categories_with_count(mysqli $db): array {
+  return $db->query('SELECT c.category_id,c.name,COUNT(i.item_id) AS item_count FROM category c LEFT JOIN item i ON i.category_id=c.category_id GROUP BY c.category_id,c.name ORDER BY c.name')->fetch_all(MYSQLI_ASSOC);
+}
+
+function fetch_inventory_with_stock(mysqli $db): array {
+  return $db->query('SELECT i.item_id,i.category_id,i.name,i.item_type,i.quantity_total,s.quantity_total_current,i.reorder_level,i.description,i.image_path,i.is_active,c.name AS category_name,s.quantity_available FROM item i JOIN category c ON c.category_id=i.category_id JOIN v_item_stock s ON s.item_id=i.item_id ORDER BY i.is_active DESC,i.name')->fetch_all(MYSQLI_ASSOC);
+}
+
+function fetch_item_adjustment_history(mysqli $db, int $itemId, int $limit = 15): array {
+  $stmt = $db->prepare('SELECT a.quantity_delta,a.reason,a.adjusted_at,p.first_name,p.last_name FROM stock_adjustment a JOIN member m ON m.person_id=a.adjusted_by JOIN person p ON p.person_id=m.person_id WHERE a.item_id=? ORDER BY a.adjusted_at DESC,a.adjustment_id DESC LIMIT ' . (int)$limit);
+  $stmt->bind_param('i', $itemId); $stmt->execute(); $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+  return $rows;
+}
+
+$categories = fetch_categories_with_count($db);
+$items = fetch_inventory_with_stock($db);
 $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT) ?: 0;
 $editing = null;
 foreach ($items as $entry) if ((int)$entry['item_id'] === $editId) $editing = $entry;
-$adjustments = [];
-if ($editing) {
-  $stmt = app_db()->prepare('SELECT a.quantity_delta,a.reason,a.adjusted_at,p.first_name,p.last_name FROM stock_adjustment a JOIN member m ON m.person_id=a.adjusted_by JOIN person p ON p.person_id=m.person_id WHERE a.item_id=? ORDER BY a.adjusted_at DESC,a.adjustment_id DESC LIMIT 15');
-  $stmt->bind_param('i', $editId); $stmt->execute(); $adjustments = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
-}
+$adjustments = $editing ? fetch_item_adjustment_history($db, $editId) : [];
 $pageReturn = site_url('admin/inventory.php');
 $editReturn = $editing ? $pageReturn . '?edit=' . (int)$editing['item_id'] : $pageReturn;
 $preview = $editing ? tool_image_path($editing) : null;
 $icons = ['crimper','drill','epoxy','goggles','heatgun','heatshrink','multimeter','pla','soldering','tape','torque','zipties'];
+
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 <section class="page-head"><div class="wrap"><h1>Inventory</h1><p class="t-lead">Maintain the catalogue, illustrations, and auditable stock levels.</p></div></section>

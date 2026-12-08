@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/includes/app.php';
 $pageTitle = 'Apply to join'; $activePage = 'join';
 $old = pull_form_input('join');

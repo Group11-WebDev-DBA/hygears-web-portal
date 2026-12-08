@@ -1,14 +1,13 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/includes/app.php';
-$pageTitle = 'Attendance check-in';
-$activePage = '';
-$token = strtolower(trim((string)($_GET['t'] ?? '')));
-$old = pull_form_input('attendance');
-$session = null;
-$sessionState = 'missing';
 
-if (preg_match('/^[a-f0-9]{32}$/', $token)) {
-  $stmt = app_db()->prepare(
+// ---------------------------------------------------------------------------
+// Data query
+// ---------------------------------------------------------------------------
+
+function fetch_session_by_token(mysqli $db, string $token): ?array {
+  $stmt = $db->prepare(
     'SELECT s.session_id, s.event_title, u.name AS purpose_name, s.opens_at, s.closes_at, s.closed_at
        FROM attendance_session s
        JOIN purpose u ON u.purpose_id = s.purpose_id
@@ -17,9 +16,20 @@ if (preg_match('/^[a-f0-9]{32}$/', $token)) {
   );
   $stmt->bind_param('s', $token);
   $stmt->execute();
-  $session = $stmt->get_result()->fetch_assoc();
+  $row = $stmt->get_result()->fetch_assoc();
   $stmt->close();
+  return $row ?: null;
+}
 
+$pageTitle = 'Attendance check-in';
+$activePage = '';
+$token = strtolower(trim((string)($_GET['t'] ?? '')));
+$old = pull_form_input('attendance');
+$session = null;
+$sessionState = 'missing';
+
+if (preg_match('/^[a-f0-9]{32}$/', $token)) {
+  $session = fetch_session_by_token(app_db(), $token);
   if ($session) {
     $now = new DateTimeImmutable('now');
     if ($session['closed_at'] !== null) {

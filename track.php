@@ -1,16 +1,35 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/includes/app.php';
-$pageTitle = 'Track a reservation'; $activePage = 'track';
+
+// ---------------------------------------------------------------------------
+// Data queries
+// ---------------------------------------------------------------------------
+
+function fetch_request_by_reference(mysqli $db, string $reference): ?array {
+  $stmt = $db->prepare('SELECT request_id,request_code,status,pickup_date,requested_at FROM item_request WHERE request_code=? LIMIT 1');
+  $stmt->bind_param('s', $reference); $stmt->execute(); $row = $stmt->get_result()->fetch_assoc(); $stmt->close();
+  return $row ?: null;
+}
+
+function fetch_request_lines(mysqli $db, int $requestId): array {
+  $stmt = $db->prepare('SELECT i.name,i.item_type,rl.quantity,rl.due_date,rl.returned_at FROM request_line rl JOIN item i ON i.item_id=rl.item_id WHERE rl.request_id=? ORDER BY i.name');
+  $stmt->bind_param('i', $requestId); $stmt->execute(); $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+  return $rows;
+}
+
+$pageTitle = 'Track a reservation';
+$activePage = 'track';
 $reference = strtoupper(trim((string)($_GET['reference'] ?? '')));
-$request = null; $lines = [];
+$request = null;
+$lines = [];
 if ($reference !== '' && preg_match('/^HYG-\d{4}-[A-F0-9]{32}$/', $reference)) {
-  $stmt = app_db()->prepare('SELECT request_id,request_code,status,pickup_date,requested_at FROM item_request WHERE request_code=? LIMIT 1');
-  $stmt->bind_param('s', $reference); $stmt->execute(); $request = $stmt->get_result()->fetch_assoc(); $stmt->close();
+  $request = fetch_request_by_reference(app_db(), $reference);
   if ($request) {
-    $stmt = app_db()->prepare('SELECT i.name,i.item_type,rl.quantity,rl.due_date,rl.returned_at FROM request_line rl JOIN item i ON i.item_id=rl.item_id WHERE rl.request_id=? ORDER BY i.name');
-    $stmt->bind_param('i', $request['request_id']); $stmt->execute(); $lines = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+    $lines = fetch_request_lines(app_db(), (int)$request['request_id']);
   }
 }
+
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-head"><div class="wrap"><p class="t-label">Request tracking</p><h1>Track a reservation</h1><p class="t-lead">Enter the long reference code shown after you submit your request.</p></div></section>

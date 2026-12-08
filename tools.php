@@ -1,14 +1,30 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/includes/app.php';
+
+// ---------------------------------------------------------------------------
+// Data queries
+// ---------------------------------------------------------------------------
+
+function fetch_tools(mysqli $db, string $search, string $category, string $type): array {
+  $stmt = $db->prepare("SELECT i.item_id,i.name,i.item_type,s.quantity_total_current AS quantity_total,i.description,i.image_path,c.name AS category_name,s.quantity_available FROM item i JOIN category c ON c.category_id=i.category_id JOIN v_item_stock s ON s.item_id=i.item_id WHERE i.is_active=1 AND (?='' OR i.name LIKE CONCAT('%',?,'%') OR COALESCE(i.description,'') LIKE CONCAT('%',?,'%')) AND (?='' OR c.name=?) AND (?='' OR i.item_type=?) ORDER BY i.name");
+  $stmt->bind_param('sssssss', $search, $search, $search, $category, $category, $type, $type);
+  $stmt->execute(); $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+  return $rows;
+}
+
+function fetch_tool_categories(mysqli $db): array {
+  return array_column($db->query('SELECT DISTINCT c.name FROM category c JOIN item i ON i.category_id=c.category_id WHERE i.is_active=1 ORDER BY c.name')->fetch_all(MYSQLI_NUM), 0);
+}
+
 $pageTitle = 'Tools and supplies';
 $activePage = 'tools';
 $query = trim((string)($_GET['q'] ?? ''));
 $category = trim((string)($_GET['category'] ?? ''));
 $type = in_array($_GET['type'] ?? '', ['tool','consumable'], true) ? (string)$_GET['type'] : '';
-$stmt = app_db()->prepare("SELECT i.item_id,i.name,i.item_type,s.quantity_total_current AS quantity_total,i.description,i.image_path,c.name AS category_name,s.quantity_available FROM item i JOIN category c ON c.category_id=i.category_id JOIN v_item_stock s ON s.item_id=i.item_id WHERE i.is_active=1 AND (?='' OR i.name LIKE CONCAT('%',?,'%') OR COALESCE(i.description,'') LIKE CONCAT('%',?,'%')) AND (?='' OR c.name=?) AND (?='' OR i.item_type=?) ORDER BY i.name");
-$stmt->bind_param('sssssss', $query, $query, $query, $category, $category, $type, $type);
-$stmt->execute(); $items = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
-$categories = array_column(app_db()->query('SELECT DISTINCT c.name FROM category c JOIN item i ON i.category_id=c.category_id WHERE i.is_active=1 ORDER BY c.name')->fetch_all(MYSQLI_NUM), 0);
+$items = fetch_tools(app_db(), $query, $category, $type);
+$categories = fetch_tool_categories(app_db());
+
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-head"><div class="wrap"><p class="t-label">Hygears inventory</p><h1>Tools and supplies</h1><p class="t-lead">Search equipment and see what is currently available to active members.</p></div></section>

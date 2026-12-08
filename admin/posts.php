@@ -1,11 +1,27 @@
 <?php
 require_once dirname(__DIR__) . '/includes/app.php';
-$officer = require_officer(); $pageTitle = 'News posts'; $activePage = '';
+$officer = require_officer();
+$pageTitle = 'News posts';
+$activePage = '';
 $officerPage = 'posts';
-$posts = app_db()->query('SELECT post_id,title,category,status,published_at FROM post ORDER BY COALESCE(published_at,\'1970-01-01\') DESC,post_id DESC')->fetch_all(MYSQLI_ASSOC);
-$editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT) ?: 0; $editing = null;
-if ($editId) { $stmt = app_db()->prepare('SELECT * FROM post WHERE post_id=?'); $stmt->bind_param('i', $editId); $stmt->execute(); $editing = $stmt->get_result()->fetch_assoc(); $stmt->close(); }
-$formReturn = site_url('admin/posts.php' . ($editing ? '?edit=' . (int)$editing['post_id'] : ''));
+$db = app_db();
+
+// ---------------------------------------------------------------------------
+// Data queries
+// ---------------------------------------------------------------------------
+
+function fetch_posts_for_admin(mysqli $db): array {
+  return $db->query('SELECT post_id,title,category,status,published_at FROM post ORDER BY COALESCE(published_at,\'1970-01-01\') DESC,post_id DESC')->fetch_all(MYSQLI_ASSOC);
+}
+
+$posts = fetch_posts_for_admin($db);
+$editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT) ?: 0;
+$editing = null;
+if ($editId) {
+  $stmt = $db->prepare('SELECT * FROM post WHERE post_id=?');
+  $stmt->bind_param('i', $editId); $stmt->execute(); $editing = $stmt->get_result()->fetch_assoc(); $stmt->close();
+}
+
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 <section class="page-head"><div class="wrap"><h1>News posts</h1><p class="t-lead">Publish a story or save a draft for later editing.</p></div></section>

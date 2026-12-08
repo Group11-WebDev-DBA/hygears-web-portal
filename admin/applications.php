@@ -4,21 +4,33 @@ $officer = require_officer();
 $pageTitle = 'Applications';
 $activePage = '';
 $officerPage = 'applications';
+$db = app_db();
+
+// ---------------------------------------------------------------------------
+// Data queries
+// ---------------------------------------------------------------------------
+
+function fetch_applications(mysqli $db, string $status = ''): array {
+  $stmt = $db->prepare(
+    'SELECT application_id,student_id,full_name,applicant_first_name,applicant_last_name,email,
+            contact_number,facebook_url,member_person_id,course,year_section,preferred_committee,
+            reason,recruitment_cycle,status,submitted_at
+       FROM application
+      WHERE (? = \'\' OR status = ?)
+      ORDER BY submitted_at DESC'
+  );
+  $stmt->bind_param('ss', $status, $status);
+  $stmt->execute();
+  $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+  $stmt->close();
+  return $rows;
+}
+
 $statusFilter = trim((string)($_GET['status'] ?? 'new'));
 if (!in_array($statusFilter, ['new', 'reviewing', 'accepted', 'rejected', 'all'], true)) $statusFilter = 'new';
 $queryStatus = $statusFilter === 'all' ? '' : $statusFilter;
-$stmt = app_db()->prepare(
-  'SELECT application_id,student_id,full_name,applicant_first_name,applicant_last_name,email,
-          contact_number,facebook_url,member_person_id,course,year_section,preferred_committee,
-          reason,recruitment_cycle,status,submitted_at
-     FROM application
-    WHERE (? = \'\' OR status = ?)
-    ORDER BY submitted_at DESC'
-);
-$stmt->bind_param('ss', $queryStatus, $queryStatus);
-$stmt->execute();
-$applications = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$applications = fetch_applications($db, $queryStatus);
+
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 <section class="page-head"><div class="wrap"><h1>Membership applications</h1><p class="t-lead">Accepting creates or links an active Member record. Phone and Facebook details are optional.</p></div></section>

@@ -1,13 +1,24 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/includes/app.php';
+
+// ---------------------------------------------------------------------------
+// Data query
+// ---------------------------------------------------------------------------
+
+function fetch_reservable_items(mysqli $db): array {
+  return $db->query("SELECT i.item_id,i.name,i.item_type,s.quantity_available FROM item i JOIN v_item_stock s ON s.item_id=i.item_id WHERE i.is_active=1 AND s.quantity_available>0 ORDER BY i.name")->fetch_all(MYSQLI_ASSOC);
+}
+
 $pageTitle = 'Reserve a tool or supply';
 $activePage = 'tools';
 $old = pull_form_input('reserve');
-$items = app_db()->query("SELECT i.item_id,i.name,i.item_type,s.quantity_available FROM item i JOIN v_item_stock s ON s.item_id=i.item_id WHERE i.is_active=1 AND s.quantity_available>0 ORDER BY i.name")->fetch_all(MYSQLI_ASSOC);
+$items = fetch_reservable_items(app_db());
 $selected = array_key_exists('item_id', $old) ? (int)$old['item_id'] : (filter_input(INPUT_GET, 'item', FILTER_VALIDATE_INT) ?: 0);
 $created = null;
 if (isset($_GET['sent'])) $created = $_SESSION['created_request'] ?? null;
 unset($_SESSION['created_request']);
+
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-head"><div class="wrap"><p class="back"><a class="back__link" href="<?= h(site_url('tools.php')) ?>">← Back to tools</a></p><h1>Reserve a tool or supply</h1><p class="t-lead">Send your request for officer review. Your reference appears here after it is saved.</p></div></section>

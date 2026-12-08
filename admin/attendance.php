@@ -6,34 +6,84 @@ $activePage = '';
 $officerPage = 'attendance';
 $db = app_db();
 
-$purposes = $db->query(
-  'SELECT u.purpose_id, u.name,
-          (SELECT COUNT(*) FROM attendance a WHERE a.purpose_id = u.purpose_id)
-          + (SELECT COUNT(*) FROM attendance_session s WHERE s.purpose_id = u.purpose_id)
-          + (SELECT COUNT(*) FROM item_request q WHERE q.purpose_id = u.purpose_id) AS usage_count
-     FROM purpose u
-    ORDER BY u.purpose_id'
-)->fetch_all(MYSQLI_ASSOC);
+// ---------------------------------------------------------------------------
+// Data queries
+// ---------------------------------------------------------------------------
 
-$activeSession = $db->query(
-  "SELECT s.session_id, s.event_title, s.purpose_id, u.name AS purpose_name, s.token, s.opens_at, s.closes_at, s.closed_at
-     FROM attendance_session s
-     JOIN purpose u ON u.purpose_id = s.purpose_id
-    WHERE s.closed_at IS NULL AND s.closes_at >= NOW()
-    ORDER BY s.created_at DESC, s.session_id DESC
-    LIMIT 1"
-)->fetch_assoc();
+function fetch_purposes_with_usage(mysqli $db): array {
+  return $db->query(
+    'SELECT u.purpose_id, u.name,
+            (SELECT COUNT(*) FROM attendance a WHERE a.purpose_id = u.purpose_id)
+            + (SELECT COUNT(*) FROM attendance_session s WHERE s.purpose_id = u.purpose_id)
+            + (SELECT COUNT(*) FROM item_request q WHERE q.purpose_id = u.purpose_id) AS usage_count
+       FROM purpose u
+      ORDER BY u.purpose_id'
+  )->fetch_all(MYSQLI_ASSOC);
+}
 
-$stats = $db->query(
-  "SELECT
-     SUM(CASE WHEN DATE(time_in) = CURDATE() THEN 1 ELSE 0 END) AS today_count,
-     SUM(CASE WHEN time_out IS NULL THEN 1 ELSE 0 END) AS in_room_count,
-     COUNT(*) AS total_count
-   FROM attendance"
-)->fetch_assoc();
-$todayCount = (int)($stats['today_count'] ?? 0);
-$inRoomCount = (int)($stats['in_room_count'] ?? 0);
-$totalCount = (int)($stats['total_count'] ?? 0);
+function fetch_active_session(mysqli $db): ?array {
+  $row = $db->query(
+    "SELECT s.session_id, s.event_title, s.purpose_id, u.name AS purpose_name, s.token, s.opens_at, s.closes_at, s.closed_at
+       FROM attendance_session s
+       JOIN purpose u ON u.purpose_id = s.purpose_id
+      WHERE s.closed_at IS NULL AND s.closes_at >= NOW()
+      ORDER BY s.created_at DESC, s.session_id DESC
+      LIMIT 1"
+  )->fetch_assoc();
+  return $row ?: null;
+}
+
+function fetch_attendance_stats(mysqli $db): array {
+  $stats = $db->query(
+    "SELECT
+       SUM(CASE WHEN DATE(time_in) = CURDATE() THEN 1 ELSE 0 END) AS today_count,
+       SUM(CASE WHEN time_out IS NULL THEN 1 ELSE 0 END) AS in_room_count,
+       COUNT(*) AS total_count
+     FROM attendance"
+  )->fetch_assoc();
+  return [
+    'today'   => (int)($stats['today_count'] ?? 0),
+    'in_room' => (int)($stats['in_room_count'] ?? 0),
+    'total'   => (int)($stats['total_count'] ?? 0),
+  ];
+}
+
+function fetch_attendance_records(mysqli $db, string $search, int $purposeId, string $date, int $limit = 300): array {
+  $stmt = $db->prepare(
+    "SELECT a.attendance_id, p.first_name, p.last_name, p.student_id, u.name AS purpose_name,
+            a.time_in, a.time_out, a.notes, s.event_title
+       FROM attendance a
+       JOIN person p ON p.person_id = a.person_id
+       JOIN purpose u ON u.purpose_id = a.purpose_id
+       LEFT JOIN attendance_session s ON s.session_id = a.session_id
+      WHERE (? = '' OR p.first_name LIKE CONCAT('%', ?, '%') OR p.last_name LIKE CONCAT('%', ?, '%')
+             OR CONCAT(p.first_name, ' ', p.last_name) LIKE CONCAT('%', ?, '%')
+             OR COALESCE(p.student_id, '') LIKE CONCAT('%', ?, '%')
+             OR COALESCE(a.notes, '') LIKE CONCAT('%', ?, '%')
+             OR COALESCE(s.event_title, '') LIKE CONCAT('%', ?, '%'))
+        AND (? = 0 OR a.purpose_id = ?)
+        AND (? = '' OR DATE(a.time_in) = ?)
+      ORDER BY a.time_in DESC, a.attendance_id DESC
+      LIMIT " . (int)$limit
+  );
+  $stmt->bind_param(
+    'sssssssiiss',
+    $search, $search, $search, $search, $search, $search, $search,
+    $purposeId, $purposeId,
+    $date, $date
+  );
+  $stmt->execute();
+  $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+  $stmt->close();
+  return $rows;
+}
+
+$purposes = fetch_purposes_with_usage($db);
+$activeSession = fetch_active_session($db);
+$statsData = fetch_attendance_stats($db);
+$todayCount = $statsData['today'];
+$inRoomCount = $statsData['in_room'];
+$totalCount = $statsData['total'];
 
 $sessionStatusLabel = 'Closed';
 $activeSessionState = 'closed';
@@ -68,33 +118,7 @@ $purposeFilter = filter_var($_GET['purpose_id'] ?? null, FILTER_VALIDATE_INT, ['
 $dateFilterRaw = trim((string)($_GET['date'] ?? ''));
 $dateFilter = valid_date($dateFilterRaw) ? $dateFilterRaw : '';
 $hasFilters = $search !== '' || $purposeFilter > 0 || $dateFilter !== '';
-
-$stmt = $db->prepare(
-  "SELECT a.attendance_id, p.first_name, p.last_name, p.student_id, u.name AS purpose_name,
-          a.time_in, a.time_out, a.notes, s.event_title
-     FROM attendance a
-     JOIN person p ON p.person_id = a.person_id
-     JOIN purpose u ON u.purpose_id = a.purpose_id
-     LEFT JOIN attendance_session s ON s.session_id = a.session_id
-    WHERE (? = '' OR p.first_name LIKE CONCAT('%', ?, '%') OR p.last_name LIKE CONCAT('%', ?, '%')
-           OR CONCAT(p.first_name, ' ', p.last_name) LIKE CONCAT('%', ?, '%')
-           OR COALESCE(p.student_id, '') LIKE CONCAT('%', ?, '%')
-           OR COALESCE(a.notes, '') LIKE CONCAT('%', ?, '%')
-           OR COALESCE(s.event_title, '') LIKE CONCAT('%', ?, '%'))
-      AND (? = 0 OR a.purpose_id = ?)
-      AND (? = '' OR DATE(a.time_in) = ?)
-    ORDER BY a.time_in DESC, a.attendance_id DESC
-    LIMIT 300"
-);
-$stmt->bind_param(
-  'sssssssiiss',
-  $search, $search, $search, $search, $search, $search, $search,
-  $purposeFilter, $purposeFilter,
-  $dateFilter, $dateFilter
-);
-$stmt->execute();
-$records = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$records = fetch_attendance_records($db, $search, $purposeFilter, $dateFilter);
 
 require dirname(__DIR__) . '/includes/header.php';
 ?>

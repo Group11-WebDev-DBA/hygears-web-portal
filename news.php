@@ -1,11 +1,24 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/includes/app.php';
-$pageTitle = 'News'; $activePage = 'news';
+
+// ---------------------------------------------------------------------------
+// Data query
+// ---------------------------------------------------------------------------
+
+function fetch_news_posts(mysqli $db, string $category = ''): array {
+  $stmt = $db->prepare("SELECT post_id,title,category,summary,body,cover_image,cover_alt,published_at FROM post WHERE status='published' AND DATE(published_at)<=CURRENT_DATE() AND (?='' OR category=?) ORDER BY published_at DESC,post_id DESC");
+  $stmt->bind_param('ss', $category, $category); $stmt->execute(); $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+  return $rows;
+}
+
+$pageTitle = 'News';
+$activePage = 'news';
 $category = trim((string)($_GET['category'] ?? ''));
 $categories = ['Competition','Progress report','Workshop','Announcement','Recruitment'];
 if (!in_array($category, $categories, true)) $category = '';
-$stmt = app_db()->prepare("SELECT post_id,title,category,summary,body,cover_image,cover_alt,published_at FROM post WHERE status='published' AND DATE(published_at)<=CURRENT_DATE() AND (?='' OR category=?) ORDER BY published_at DESC,post_id DESC");
-$stmt->bind_param('ss', $category, $category); $stmt->execute(); $posts = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
+$posts = fetch_news_posts(app_db(), $category);
+
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-head"><div class="wrap"><p class="t-label">Stories and updates</p><h1>News from Hygears</h1><p class="t-lead">Competitions, progress reports, workshops, and announcements from the team.</p></div></section>

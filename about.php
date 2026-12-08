@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/includes/app.php';
 $pageTitle = 'About'; $activePage = 'about';
 require __DIR__ . '/includes/header.php';
