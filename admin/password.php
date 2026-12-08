@@ -8,7 +8,6 @@ require dirname(__DIR__) . '/includes/header.php';
 ?>
 <section class="page-head">
   <div class="wrap">
-    <p class="t-label"><a class="link" href="<?= h(site_url('admin/index.php')) ?>">&larr; Dashboard</a></p>
     <h1>Change password</h1>
     <p class="t-lead">Update the password for your officer account (<?= h($officer['email']) ?>).</p>
   </div>
