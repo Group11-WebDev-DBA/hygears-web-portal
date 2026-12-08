@@ -10,7 +10,7 @@ $apps = app_db()->query("SELECT application_id,full_name,student_id,course,year_
 $newApps = count(array_filter($apps, fn($application) => $application['status'] === 'new'));
 require dirname(__DIR__) . '/includes/header.php';
 ?>
-<section class="page-head"><div class="wrap"><div class="admin-title"><div><p class="t-label">Officer workspace</p><h1>Good day, <?= h($officer['first_name']) ?></h1><p class="t-lead">Review requests, check stock, and manage Hygears updates.</p></div><form method="post" action="<?= h(site_url('backend/auth.php')) ?>"><?= csrf_field() ?><input type="hidden" name="action" value="logout"><button class="btn btn--secondary" type="submit">Sign out</button></form></div></div></section>
+<section class="page-head"><div class="wrap"><div class="admin-title"><div><h1>Good day, <?= h($officer['first_name']) ?></h1><p class="t-lead">Review requests, check stock, and manage Hygears updates.</p></div><form method="post" action="<?= h(site_url('backend/auth.php')) ?>"><?= csrf_field() ?><input type="hidden" name="action" value="logout"><button class="btn btn--secondary" type="submit">Sign out</button></form></div></div></section>
 <section class="block"><div class="wrap">
   <?= flash_markup() ?>
   <div class="stat-grid"><div class="stat-card"><strong><?= count($pending) ?></strong>Requests to review</div><div class="stat-card"><strong><?= count($activeRequests) ?></strong>Active requests</div><div class="stat-card"><strong><?= $newApps ?></strong>New applications</div><div class="stat-card"><strong><?= count(array_filter($stock, fn($i) => $i['quantity_available'] <= 0)) ?></strong>Items unavailable</div></div>
