@@ -292,9 +292,32 @@ try {
     $stmt = $db->prepare("SELECT item_type FROM item WHERE item_id=? AND is_active=1 FOR UPDATE"); $stmt->bind_param('i', $itemId); $stmt->execute(); $item = $stmt->get_result()->fetch_assoc(); $stmt->close();
     if (!$item || $item['item_type'] !== 'consumable') throw new DomainException('Restock entries are for active consumable items.');
     $stmt = $db->prepare('INSERT INTO restock (item_id,quantity,restocked_on,notes) VALUES (?,?,CURDATE(),?)'); $stmt->bind_param('iis', $itemId, $quantity, $notes); $stmt->execute(); $stmt->close(); $db->commit(); flash('success', 'Restock recorded.');
+  } elseif ($action === 'post_image_upload') {
+    // Inline image upload: returns JSON {url} or {error}. Used by the rich-text editor toolbar.
+    header('Content-Type: application/json; charset=utf-8');
+    if (!isset($_FILES['image']) || $_FILES['image']['error'] === UPLOAD_ERR_NO_FILE) {
+      echo json_encode(['error' => 'No file received.']); exit;
+    }
+    $file = $_FILES['image'];
+    if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 4194304 || !is_uploaded_file($file['tmp_name'])) {
+      echo json_encode(['error' => 'The image must be under 4 MB.']); exit;
+    }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'][$mime] ?? null;
+    if (!$extension) { echo json_encode(['error' => 'Only JPEG, PNG, WebP, or GIF images are accepted.']); exit; }
+    $filename = bin2hex(random_bytes(16)) . '.' . $extension;
+    $target = dirname(__DIR__) . '/uploads/' . $filename;
+    if (!move_uploaded_file($file['tmp_name'], $target)) { echo json_encode(['error' => 'The image could not be saved.']); exit; }
+    echo json_encode(['url' => site_url('uploads/' . $filename)]);
+    exit;
   } elseif ($action === 'post_save') {
     $postId = filter_var($_POST['post_id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-    $title = post_value('title', 150); $category = post_value('category', 30); $summary = post_value('summary', 255); $body = post_value('body', 30000); $caption = post_value('caption_by', 100); $alt = post_value('cover_alt', 255); $status = (string)($_POST['status'] ?? 'draft'); $date = post_value('published_at', 10);
+    $title = post_value('title', 150); $category = post_value('category', 30); $summary = post_value('summary', 255);
+    // body comes in as HTML from the rich-text editor; sanitise it before storing
+    $rawBody = trim((string)($_POST['body'] ?? ''));
+    if (mb_strlen($rawBody, 'UTF-8') > 60000) throw new InvalidArgumentException('The post body is too long.');
+    $body = sanitise_post_html($rawBody);
+    $caption = post_value('caption_by', 100); $alt = post_value('cover_alt', 255); $status = (string)($_POST['status'] ?? 'draft'); $date = post_value('published_at', 10);
     if ($postId === false || $postId === null || $title === '' || $body === '' || !in_array($category, ['Competition','Progress report','Workshop','Announcement','Recruitment'], true) || !in_array($status, ['draft','published'], true) || !valid_date($date)) throw new InvalidArgumentException('Check the post title, category, date, and body.');
     $publishedAt = $date . ' 12:00:00';
     $stmt = $db->prepare('SELECT cover_image FROM post WHERE post_id=?'); $stmt->bind_param('i', $postId); $stmt->execute(); $existing = $postId ? $stmt->get_result()->fetch_assoc() : null; $stmt->close();

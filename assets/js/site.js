@@ -239,4 +239,213 @@
     roleSelect.addEventListener('change', toggleEmail);
     toggleEmail();
   });
+  // Rich-text editor (admin/posts.php)
+  const rteEditor = document.querySelector('#body-editor');
+  const rteHidden = document.querySelector('#body-hidden');
+  const rteStatus = document.querySelector('#rte-status');
+  const rteFileInput = document.querySelector('#rte-image-input');
+  if (rteEditor && rteHidden) {
+    // Sync the contenteditable content into the hidden input before every form submit.
+    const rteForm = rteEditor.closest('form');
+    if (rteForm) {
+      rteForm.addEventListener('submit', function () {
+        rteHidden.value = rteEditor.innerHTML;
+        // Basic client-side required check
+        if (rteEditor.innerText.trim() === '') {
+          rteEditor.setAttribute('aria-invalid', 'true');
+          rteEditor.focus();
+          if (rteStatus) rteStatus.textContent = 'The story body is required.';
+          event.preventDefault();
+        }
+      });
+    }
+
+    // Placeholder text
+    rteEditor.setAttribute('data-placeholder', 'Write your story here… Use the toolbar to format text and insert images.');
+
+    // If the editor was seeded with plain text (legacy posts), wrap each paragraph in <p>.
+    (function migratePlainText() {
+      var html = rteEditor.innerHTML.trim();
+      // If there are no block-level tags, it's plain text. Convert \n\n -> paragraphs.
+      if (html && !/<(p|h[2-4]|ul|ol|blockquote|figure)\b/i.test(html)) {
+        var paragraphs = rteEditor.innerText.trim().split(/\n\n+/);
+        rteEditor.innerHTML = paragraphs.map(function (p) {
+          return '<p>' + p.replace(/\n/g, '<br>').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>';
+        }).join('');
+      }
+    }());
+
+    // ---- Toolbar command dispatcher ----
+    document.querySelectorAll('.rte-btn[data-cmd]').forEach(function (btn) {
+      btn.addEventListener('mousedown', function (e) {
+        // Prevent blur on the editor when clicking a toolbar button
+        e.preventDefault();
+      });
+      btn.addEventListener('click', function () {
+        var cmd = btn.dataset.cmd;
+        rteEditor.focus();
+        if (cmd === 'bold') {
+          document.execCommand('bold', false, null);
+        } else if (cmd === 'italic') {
+          document.execCommand('italic', false, null);
+        } else if (cmd === 'h2') {
+          rteWrapBlock('h2');
+        } else if (cmd === 'h3') {
+          rteWrapBlock('h3');
+        } else if (cmd === 'blockquote') {
+          rteWrapBlock('blockquote');
+        } else if (cmd === 'ul') {
+          document.execCommand('insertUnorderedList', false, null);
+        } else if (cmd === 'ol') {
+          document.execCommand('insertOrderedList', false, null);
+        } else if (cmd === 'link') {
+          var url = window.prompt('Enter the URL:');
+          if (url && url.trim()) document.execCommand('createLink', false, url.trim());
+        } else if (cmd === 'image') {
+          if (rteFileInput) rteFileInput.click();
+        }
+        rteUpdateToolbar();
+      });
+    });
+
+    // Wrap the current block-level selection in a heading or blockquote.
+    // If the selection is already that element, unwrap it back to a <p>.
+    function rteWrapBlock(tag) {
+      var sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      var range = sel.getRangeAt(0);
+      var block = range.commonAncestorContainer;
+      while (block && block !== rteEditor && block.nodeType !== Node.ELEMENT_NODE) block = block.parentNode;
+      if (!block || block === rteEditor) {
+        document.execCommand('formatBlock', false, tag);
+        return;
+      }
+      if (block.nodeName.toLowerCase() === tag) {
+        document.execCommand('formatBlock', false, 'p');
+      } else {
+        document.execCommand('formatBlock', false, tag);
+      }
+    }
+
+    // Reflect active state on toolbar buttons based on current cursor position.
+    function rteUpdateToolbar() {
+      var cmdMap = { bold: 'bold', italic: 'italic' };
+      document.querySelectorAll('.rte-btn[data-cmd]').forEach(function (btn) {
+        var cmd = btn.dataset.cmd;
+        var active = false;
+        if (cmdMap[cmd]) {
+          try { active = document.queryCommandState(cmdMap[cmd]); } catch (e) {}
+        } else if (['h2', 'h3', 'blockquote'].indexOf(cmd) !== -1) {
+          var sel = window.getSelection();
+          if (sel && sel.rangeCount) {
+            var node = sel.getRangeAt(0).commonAncestorContainer;
+            while (node && node !== rteEditor) {
+              if (node.nodeName && node.nodeName.toLowerCase() === cmd) { active = true; break; }
+              node = node.parentNode;
+            }
+          }
+        }
+        btn.classList.toggle('is-active', Boolean(active));
+      });
+    }
+
+    rteEditor.addEventListener('keyup', rteUpdateToolbar);
+    rteEditor.addEventListener('mouseup', rteUpdateToolbar);
+    rteEditor.addEventListener('selectionchange', rteUpdateToolbar);
+
+    // ---- Image upload ----
+    if (rteFileInput) {
+      rteFileInput.addEventListener('change', function () {
+        var file = rteFileInput.files && rteFileInput.files[0];
+        if (!file) return;
+        rteFileInput.value = '';
+        if (file.size > 4194304) {
+          if (rteStatus) rteStatus.textContent = 'The image must be under 4 MB.';
+          return;
+        }
+
+        // Insert a placeholder image immediately so the user knows something is happening.
+        var placeholder = document.createElement('img');
+        placeholder.src = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+        placeholder.alt = '';
+        placeholder.className = 'is-uploading';
+        placeholder.setAttribute('loading', 'lazy');
+
+        // Insert at current cursor position or at end.
+        var sel = window.getSelection();
+        if (sel && sel.rangeCount) {
+          var range = sel.getRangeAt(0);
+          range.deleteContents();
+          range.insertNode(placeholder);
+          range.setStartAfter(placeholder);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } else {
+          rteEditor.appendChild(placeholder);
+        }
+
+        if (rteStatus) rteStatus.textContent = 'Uploading image…';
+
+        var uploadUrl = rteEditor.dataset.uploadUrl;
+        var csrf = (rteForm && rteForm.querySelector('input[name="csrf_token"]'))
+          ? rteForm.querySelector('input[name="csrf_token"]').value : '';
+
+        var formData = new FormData();
+        formData.append('action', 'post_image_upload');
+        formData.append('csrf_token', csrf);
+        formData.append('image', file);
+
+        fetch(uploadUrl, { method: 'POST', body: formData })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            if (data.url) {
+              placeholder.src = data.url;
+              placeholder.classList.remove('is-uploading');
+              if (rteStatus) rteStatus.textContent = 'Image inserted.';
+            } else {
+              placeholder.parentNode && placeholder.parentNode.removeChild(placeholder);
+              if (rteStatus) rteStatus.textContent = data.error || 'Upload failed.';
+            }
+          })
+          .catch(function () {
+            placeholder.parentNode && placeholder.parentNode.removeChild(placeholder);
+            if (rteStatus) rteStatus.textContent = 'Upload failed. Check your connection and try again.';
+          });
+      });
+    }
+
+    // Click an image inside the editor to select it (shows a blue outline).
+    rteEditor.addEventListener('click', function (e) {
+      if (e.target.tagName === 'IMG') {
+        rteEditor.querySelectorAll('img.is-selected').forEach(function (img) { img.classList.remove('is-selected'); });
+        e.target.classList.add('is-selected');
+      }
+    });
+  }
+
+  // Officer sidebar collapse
+  const officerSidebar = document.querySelector('#officer-sidebar');
+  if (officerSidebar) {
+    const sidebarToggle = officerSidebar.querySelector('.officer-sidebar__toggle');
+    const STORAGE_KEY = 'officer-sidebar-collapsed';
+    const applyCollapsed = function (collapsed) {
+      officerSidebar.classList.toggle('is-collapsed', collapsed);
+      if (sidebarToggle) {
+        sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      }
+    };
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored === '1') applyCollapsed(true);
+    } catch (e) {}
+    if (sidebarToggle) {
+      sidebarToggle.addEventListener('click', function () {
+        const nowCollapsed = !officerSidebar.classList.contains('is-collapsed');
+        applyCollapsed(nowCollapsed);
+        try { window.localStorage.setItem(STORAGE_KEY, nowCollapsed ? '1' : '0'); } catch (e) {}
+      });
+    }
+  }
 })();

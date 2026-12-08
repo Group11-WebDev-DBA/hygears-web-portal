@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 if (!isset($pageTitle)) $pageTitle = 'PUP Hygears';
 if (!isset($activePage)) $activePage = '';
 if (!isset($officerPage)) $officerPage = '';
@@ -43,16 +43,62 @@ $pageBase = APP_BASE_URL;
 </header>
 <main id="top">
 <?php if ($officerPage !== ''): ?>
-<nav class="officer-nav" aria-label="Officer pages">
-  <div class="wrap officer-nav__list">
-    <a class="officer-nav__link" href="<?= h(site_url('admin/index.php')) ?>"<?= $officerPage === 'dashboard' ? ' aria-current="page"' : '' ?>>Dashboard</a>
-    <a class="officer-nav__link" href="<?= h(site_url('admin/inventory.php')) ?>"<?= $officerPage === 'inventory' ? ' aria-current="page"' : '' ?>>Inventory</a>
-    <a class="officer-nav__link" href="<?= h(site_url('admin/applications.php')) ?>"<?= $officerPage === 'applications' ? ' aria-current="page"' : '' ?>>Applications</a>
-    <a class="officer-nav__link" href="<?= h(site_url('admin/members.php')) ?>"<?= $officerPage === 'members' ? ' aria-current="page"' : '' ?>>Members</a>
-    <a class="officer-nav__link" href="<?= h(site_url('admin/posts.php')) ?>"<?= $officerPage === 'posts' ? ' aria-current="page"' : '' ?>>Posts</a>
-    <a class="officer-nav__link" href="<?= h(site_url('admin/attendance.php')) ?>"<?= $officerPage === 'attendance' ? ' aria-current="page"' : '' ?>>Attendance</a>
-    <a class="officer-nav__link" href="<?= h(site_url('admin/settings.php')) ?>"<?= $officerPage === 'settings' ? ' aria-current="page"' : '' ?>>Recruitment</a>
-    <a class="officer-nav__link" href="<?= h(site_url('admin/password.php')) ?>"<?= $officerPage === 'password' ? ' aria-current="page"' : '' ?>>Password</a>
-  </div>
-</nav>
+<div class="officer-layout">
+  <nav class="officer-sidebar" id="officer-sidebar" aria-label="Officer pages">
+    <button class="officer-sidebar__toggle" type="button" aria-expanded="true" aria-controls="officer-sidebar-list" aria-label="Collapse sidebar">
+      <svg class="officer-sidebar__toggle-icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 9h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="officer-sidebar__toggle-label">Menu</span>
+    </button>
+    <ul class="officer-sidebar__list" id="officer-sidebar-list" role="list">
+      <li>
+        <a class="officer-sidebar__link" href="<?= h(site_url('admin/index.php')) ?>"<?= $officerPage === 'dashboard' ? ' aria-current="page"' : '' ?>>
+          <svg class="officer-sidebar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="officer-sidebar__label">Dashboard</span>
+        </a>
+      </li>
+      <li>
+        <a class="officer-sidebar__link" href="<?= h(site_url('admin/inventory.php')) ?>"<?= $officerPage === 'inventory' ? ' aria-current="page"' : '' ?>>
+          <svg class="officer-sidebar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="officer-sidebar__label">Inventory</span>
+        </a>
+      </li>
+      <li>
+        <a class="officer-sidebar__link" href="<?= h(site_url('admin/applications.php')) ?>"<?= $officerPage === 'applications' ? ' aria-current="page"' : '' ?>>
+          <svg class="officer-sidebar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="4" y="2.5" width="12" height="15" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M7 7h6M7 10h6M7 13h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="officer-sidebar__label">Applications</span>
+        </a>
+      </li>
+      <li>
+        <a class="officer-sidebar__link" href="<?= h(site_url('admin/members.php')) ?>"<?= $officerPage === 'members' ? ' aria-current="page"' : '' ?>>
+          <svg class="officer-sidebar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M2 17c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="7" r="2" stroke="currentColor" stroke-width="1.6"/><path d="M18 17c0-2.209-1.343-3.5-3-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="officer-sidebar__label">Members</span>
+        </a>
+      </li>
+      <li>
+        <a class="officer-sidebar__link" href="<?= h(site_url('admin/posts.php')) ?>"<?= $officerPage === 'posts' ? ' aria-current="page"' : '' ?>>
+          <svg class="officer-sidebar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 5.5h12M4 9.5h12M4 13.5h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="officer-sidebar__label">Posts</span>
+        </a>
+      </li>
+      <li>
+        <a class="officer-sidebar__link" href="<?= h(site_url('admin/attendance.php')) ?>"<?= $officerPage === 'attendance' ? ' aria-current="page"' : '' ?>>
+          <svg class="officer-sidebar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M3 8.5h14M7 2v4M13 2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="officer-sidebar__label">Attendance</span>
+        </a>
+      </li>
+      <li>
+        <a class="officer-sidebar__link" href="<?= h(site_url('admin/settings.php')) ?>"<?= $officerPage === 'settings' ? ' aria-current="page"' : '' ?>>
+          <svg class="officer-sidebar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.93 4.93l1.41 1.41M13.66 13.66l1.41 1.41M4.93 15.07l1.41-1.41M13.66 6.34l1.41-1.41" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="officer-sidebar__label">Recruitment</span>
+        </a>
+      </li>
+      <li>
+        <a class="officer-sidebar__link" href="<?= h(site_url('admin/password.php')) ?>"<?= $officerPage === 'password' ? ' aria-current="page"' : '' ?>>
+          <svg class="officer-sidebar__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5" y="9" width="10" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 9V6.5a2.5 2.5 0 0 1 5 0V9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="officer-sidebar__label">Password</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+  <div class="officer-content">
 <?php endif; ?>

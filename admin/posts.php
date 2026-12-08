@@ -20,7 +20,31 @@ require dirname(__DIR__) . '/includes/header.php';
       <div class="field full"><label for="cover">Cover image <span class="muted">(optional)</span></label><span class="hint">JPEG, PNG, or WebP image up to 2 MB.</span><input id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" data-current-cover="<?= !empty($editing['cover_image']) ? '1' : '0' ?>" data-image-preview="#cover-preview"><?php if (!empty($editing['cover_image'])): ?><p class="check-row"><input type="checkbox" name="remove_cover" id="remove_cover"><label for="remove_cover">Remove current cover image</label></p><?php endif; ?><img id="cover-preview" class="post-cover-small" src="<?= !empty($editing['cover_image']) ? h(site_url($editing['cover_image'])) : '' ?>" alt="Cover preview"<?= empty($editing['cover_image']) ? ' hidden' : '' ?>></div>
       <div class="field full"><label for="cover_alt">Cover description <span class="muted">(optional unless a cover image is used)</span></label><input id="cover_alt" name="cover_alt" maxlength="255" value="<?= h($editing['cover_alt'] ?? '') ?>"<?= !empty($editing['cover_image']) ? ' required' : '' ?>><span class="hint">Required when a cover image is used.</span></div>
       <div class="field full"><label for="summary">Summary <span class="muted">(optional)</span></label><textarea id="summary" name="summary" maxlength="255" class="short"><?= h($editing['summary'] ?? '') ?></textarea></div>
-      <div class="field full"><label for="body">Story</label><textarea id="body" name="body" class="tall" required><?= h($editing['body'] ?? '') ?></textarea></div>
+      <div class="field full"><label for="body">Story</label>
+        <div class="rte-wrap">
+          <div class="rte-toolbar" aria-label="Formatting" role="toolbar">
+            <button class="rte-btn" type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+            <button class="rte-btn" type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+            <span class="rte-sep" aria-hidden="true"></span>
+            <button class="rte-btn" type="button" data-cmd="h2" title="Heading 2">H2</button>
+            <button class="rte-btn" type="button" data-cmd="h3" title="Heading 3">H3</button>
+            <span class="rte-sep" aria-hidden="true"></span>
+            <button class="rte-btn" type="button" data-cmd="blockquote" title="Blockquote">"</button>
+            <button class="rte-btn" type="button" data-cmd="ul" title="Bullet list">• List</button>
+            <button class="rte-btn" type="button" data-cmd="ol" title="Numbered list">1. List</button>
+            <span class="rte-sep" aria-hidden="true"></span>
+            <button class="rte-btn" type="button" data-cmd="link" title="Insert link">Link</button>
+            <button class="rte-btn rte-btn--image" type="button" data-cmd="image" title="Insert image">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="6" r="1.25" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 11l3.5-3.5 2.5 2.5 2-2 4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Image
+            </button>
+            <input class="rte-file-input" id="rte-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Choose an image to insert" hidden>
+          </div>
+          <div class="rte-editor" id="body-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Story body" data-upload-url="<?= h(site_url('backend/admin.php')) ?>"><?= $editing && $editing['body'] !== '' ? $editing['body'] : '' ?></div>
+          <p class="rte-hint" aria-live="polite" id="rte-status"></p>
+        </div>
+        <input type="hidden" name="body" id="body-hidden">
+      </div>
       <div class="field"><label for="caption_by">Caption writer <span class="muted">(optional)</span></label><input id="caption_by" name="caption_by" maxlength="100" value="<?= h($editing['caption_by'] ?? '') ?>"></div>
       <div class="field"><label for="status">Save as</label><select id="status" name="status"><option value="draft"<?= ($editing['status'] ?? 'draft') === 'draft' ? ' selected' : '' ?>>Draft</option><option value="published"<?= ($editing['status'] ?? '') === 'published' ? ' selected' : '' ?>>Published</option></select></div>
     </div>

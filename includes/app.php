@@ -200,6 +200,87 @@ function tool_card(array $item): string {
     . '</li>';
 }
 
+/**
+ * Strip a rich-text post body down to a safe allowlist of HTML.
+ * Accepts the tags the editor produces; removes everything else.
+ * Inline styles and event attributes are always stripped.
+ */
+function sanitise_post_html(string $html): string {
+  if ($html === '') return '';
+
+  // Tags whose content is kept verbatim (the tag itself is stripped, the text survives).
+  $keepText = ['span', 'div', 'section', 'article', 'header', 'footer', 'aside', 'nav', 'main'];
+
+  // Fully allowed block tags (no attributes except the ones we white-list below).
+  $blockTags = ['p', 'h2', 'h3', 'h4', 'blockquote', 'ul', 'ol', 'li', 'br', 'hr', 'figure', 'figcaption'];
+
+  // Fully allowed inline tags.
+  $inlineTags = ['strong', 'b', 'em', 'i', 'u', 's', 'sup', 'sub', 'code', 'mark'];
+
+  // Tags allowed with restricted attributes.
+  $restrictedTags = ['a', 'img'];
+
+  $allowed = array_merge($blockTags, $inlineTags, $restrictedTags);
+
+  // Load via DOMDocument so we don't need a third-party library.
+  $doc = new DOMDocument('1.0', 'UTF-8');
+  // Suppress parse warnings from imperfect HTML; use the HTML5 meta so UTF-8 characters survive.
+  @$doc->loadHTML('<?xml encoding="utf-8"?><body>' . $html . '</body>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+
+  $removeNodes = [];
+  $traverse = function (DOMNode $node) use (&$traverse, $allowed, $keepText, $doc, &$removeNodes): void {
+    foreach (iterator_to_array($node->childNodes ?? new DOMNodeList()) as $child) {
+      if ($child->nodeType === XML_TEXT_NODE) continue;
+      if ($child->nodeType !== XML_ELEMENT_NODE) { $removeNodes[] = $child; continue; }
+      $tag = strtolower($child->nodeName);
+      if (!in_array($tag, $allowed, true)) {
+        if (in_array($tag, $keepText, true)) {
+          // unwrap: move children before this node then remove it
+          while ($child->firstChild) $child->parentNode->insertBefore($child->firstChild, $child);
+          $removeNodes[] = $child;
+        } else {
+          $removeNodes[] = $child;
+        }
+        continue;
+      }
+      // Strip all attributes except those explicitly allowed.
+      $attrsToRemove = [];
+      if ($child->hasAttributes()) {
+        foreach ($child->attributes as $attr) $attrsToRemove[] = $attr->name;
+      }
+      foreach ($attrsToRemove as $attrName) {
+        if ($tag === 'a' && $attrName === 'href') continue;
+        if ($tag === 'img' && in_array($attrName, ['src', 'alt', 'width', 'height', 'loading'], true)) continue;
+        if ($tag === 'img' && $attrName === 'class' && preg_match('/^[\w\s-]+$/', (string)$child->getAttribute('class'))) continue;
+        $child->removeAttribute($attrName);
+      }
+      // Sanitise href: allow only http/https/mailto and relative paths.
+      if ($tag === 'a' && $child->hasAttribute('href')) {
+        $href = trim($child->getAttribute('href'));
+        if (!preg_match('~^(https?://|mailto:|/)~i', $href)) $child->removeAttribute('href');
+        else $child->setAttribute('rel', 'noopener noreferrer');
+      }
+      // Sanitise img src: only allow relative uploads/ paths or http/https URLs.
+      if ($tag === 'img' && $child->hasAttribute('src')) {
+        $src = trim($child->getAttribute('src'));
+        if (!preg_match('~^(https?://|uploads/)~i', $src)) $child->removeAttribute('src');
+        // Ensure a (possibly empty) alt attribute always exists.
+        if (!$child->hasAttribute('alt')) $child->setAttribute('alt', '');
+      }
+      $traverse($child);
+    }
+  };
+
+  $body = $doc->getElementsByTagName('body')->item(0);
+  if ($body) $traverse($body);
+  foreach ($removeNodes as $node) { if ($node->parentNode) $node->parentNode->removeChild($node); }
+
+  // Extract the inner HTML of <body>.
+  $out = '';
+  if ($body) foreach ($body->childNodes as $child) $out .= $doc->saveHTML($child);
+  return trim($out);
+}
+
 function post_card(array $post): string {
   $date = !empty($post['published_at']) ? date('j M Y', strtotime((string)$post['published_at'])) : '';
   $image = (string)($post['cover_image'] ?? '');

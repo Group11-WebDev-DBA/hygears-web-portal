@@ -1,3 +1,7 @@
+﻿<?php if ($officerPage !== ''): ?>
+  </div><!-- /.officer-content -->
+</div><!-- /.officer-layout -->
+<?php endif; ?>
 </main>
 <footer class="footer">
   <div class="wrap">
