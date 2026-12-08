@@ -102,7 +102,6 @@ require dirname(__DIR__) . '/includes/header.php';
   <div class="wrap">
     <div class="panel-head">
       <div>
-        <p class="t-label">Officers only</p>
         <h1 id="page-h">Attendance history</h1>
         <p class="t-lead">Review clubroom check-ins and open a timed QR code session so members can mark their attendance for the day.</p>
       </div>
