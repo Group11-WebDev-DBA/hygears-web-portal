@@ -427,34 +427,24 @@ td.nowrap { white-space: nowrap; }
   border-top: 1px solid var(--dark-line); font-size: var(--t-small); color: var(--dark-muted);
 }
 
-.contact-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
+.contact-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.contact-list a, .contact-location { display: inline-flex; align-items: flex-start; gap: 0.6rem; line-height: 1.4;}
+.contact-list svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; margin-top: 0.15rem; opacity: 0.85; }
+.contact-list a:hover svg { opacity: 1;}
 
-.contact-list a,
-.contact-location {
+.contact-label {
   display: inline-flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  line-height: 1.4;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.contact-list svg {
-  width: 1.125rem;
-  height: 1.125rem;
+.contact-label svg {
+  width: 1rem;
+  height: 1rem;
   flex-shrink: 0;
-  margin-top: 0.15rem;
   opacity: 0.85;
 }
 
-.contact-list a:hover svg {
-  opacity: 1;
-}
 
 
 /* ---------- 20. Tablet: 640px and wider ---------- */
