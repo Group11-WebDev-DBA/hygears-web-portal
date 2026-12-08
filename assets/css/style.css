@@ -427,6 +427,36 @@ td.nowrap { white-space: nowrap; }
   border-top: 1px solid var(--dark-line); font-size: var(--t-small); color: var(--dark-muted);
 }
 
+.contact-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.contact-list a,
+.contact-location {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  line-height: 1.4;
+}
+
+.contact-list svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  opacity: 0.85;
+}
+
+.contact-list a:hover svg {
+  opacity: 1;
+}
+
+
 /* ---------- 20. Tablet: 640px and wider ---------- */
 @media (min-width: 640px) {
   :root { --t-h1: 3rem; --t-h2: 2.125rem; --gut: 40px; }
