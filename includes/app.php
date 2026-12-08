@@ -285,11 +285,17 @@ function post_card(array $post): string {
   $date = !empty($post['published_at']) ? date('j M Y', strtotime((string)$post['published_at'])) : '';
   $image = (string)($post['cover_image'] ?? '');
   $safeImage = preg_match('~^uploads/[a-f0-9_-]+\.(?:jpg|jpeg|png|webp)$~i', $image) ? $image : '';
+
+  $rawPreview = trim((string)($post['summary'] ?? '')) !== '' ? (string)$post['summary'] : (string)($post['body'] ?? '');
+  $cleanPreview = trim((string)preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($rawPreview), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+  $excerpt = mb_strimwidth($cleanPreview, 0, 170, '…', 'UTF-8');
+
   return '<li class="card news-card">'
     . ($safeImage !== '' ? '<img class="post-cover-small" src="' . h(site_url($safeImage)) . '" alt="' . h($post['cover_alt'] ?? '') . '" loading="lazy">' : '')
     . '<p class="t-label">' . h($post['category'] ?? 'News') . ($date ? ' · ' . h($date) : '') . '</p>'
     . '<h3><a href="' . h(site_url('article.php?id=' . (int)$post['post_id'])) . '">' . h($post['title'] ?? '') . '</a></h3>'
-    . '<p>' . h($post['summary'] ?: mb_strimwidth((string)($post['body'] ?? ''), 0, 170, '…', 'UTF-8')) . '</p>'
+    . '<p>' . h($excerpt) . '</p>'
     . '<a class="card__go" href="' . h(site_url('article.php?id=' . (int)$post['post_id'])) . '">Read story <span aria-hidden="true">→</span></a>'
     . '</li>';
 }
+
