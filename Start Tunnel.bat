@@ -1,0 +1,1 @@
+powershell -NoExit -ExecutionPolicy Bypass -File "C:\xampp\htdocs\hygears-web-portal\deploy\portal\start-portal-tunnel.ps1"
