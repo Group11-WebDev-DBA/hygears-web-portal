@@ -1,6 +1,6 @@
 # UI requirements from Sir Cadaoas' lecture (Nov 21, 2026)
 
-Source: "Creating an Effective E-commerce Website" (15 slides), in the pptx and Google Slides next to this file.
+Source: "Creating an Effective E-commerce Website" (15 slides). <!-- TODO: verify — the original pptx and Google Slides files are not present in this repository. -->
 Use this as the checklist for the Hygears Web Portal UI. It was written for e-commerce, so "products" map to our tools and merch, and "checkout" maps to our reservation form.
 
 ## Foundations
@@ -41,7 +41,7 @@ Use this as the checklist for the Hygears Web Portal UI. It was written for e-co
 
 ## Consistency across pages
 - **CSS variables:** colors, fonts and spacing defined once in :root and reused.
-- **One stylesheet:** a shared style.css linked on every page, not copied per page.
+- **Shared stylesheets:** the live PHP pages link `assets/css/style.css` and `assets/css/site.css` from `includes/header.php`, instead of copying CSS into each page.
 - **PHP includes:** shared header.php and footer.php, so navigation never differs.
 - **Component rules:** buttons, cards and forms look and behave the same everywhere.
 

@@ -10,7 +10,7 @@ The repository is intended to contain the website code and the database structur
 
 - Keep `config.php` private. It contains the local database password and is ignored by Git. Share `config.example.php`, never your personal `config.php`.
 - Do not add database exports, Workbench backups, member lists, application records, passwords, or real student numbers to the repository. The checked-in `database/hygears.sql` is the setup schema and baseline lookup data; it does not provide a club member roster.
-- Files officers upload through the website are kept in `uploads/` on that computer and are ignored by Git. The empty `uploads/.gitkeep` file keeps the folder in the repository. If an image should be shared as part of the site, first make sure it is approved for public use, then add it deliberately to the appropriate tracked site assets folder.
+- Files officers upload through the website are kept in `uploads/` on that computer and are ignored by Git. The `uploads/.gitkeep` and `uploads/.htaccess` files are tracked by Git and keep the folder in the repository; `uploads/.htaccess` also blocks directory listing and script execution inside `uploads/`. Officer-uploaded images are ignored by Git and live only on your local machine. If an image should be shared as part of the site, first make sure it is approved for public use, then add it deliberately to the appropriate tracked site assets folder.
 - Review the files in the GitHub upload/commit screen before publishing. In particular, do not publish local SQL exports, screenshots containing personal data, passwords, or private member images.
 - This project is for local development with XAMPP (for now).
 
@@ -102,7 +102,7 @@ FROM role
 WHERE name = 'President' AND can_approve = 1;
 ```
 
-You should see one President role. If you don’t, let me know.
+You should see one President role. If you don't, let me know.
 
 Then replace the example values below with student number, name, phone number, and email. Use the email you want for your officer login.
 
@@ -136,7 +136,7 @@ Check that the result shows your details, is_active as 1, and role President. If
 ```text
 COMMIT;
 ```
-If it doesn’t, run ROLLBACK and let me know.
+If it doesn't, run ROLLBACK and let me know.
 
 From the project folder, open Command Prompt or PowerShell and run this example, replacing the student number and email with the existing member's matching details:
 
@@ -151,22 +151,23 @@ For ordinary local testing, use synthetic member/application data. Avoid copying
 
 ## Website features
 
-- Public pages: Home, About, Tools, News, article pages, Membership Application, Reserve Items, and Track a Request.
+- Public pages: Home, About, Tools, News, article pages, Membership Application, Reserve Items, Track a Request, and attendance check-in (`attendance.php?t=<token>`).
 - Reservations require an active member's student number and the email stored for that member. Successful requests receive a tracking code.
 - Membership applications can be submitted while an officer has opened the recruitment cycle. Officers review applications and can accept them into the member roster.
-- Officer pages under `/admin/` manage requests, applications, members, inventory, posts, and recruitment settings.
+- Officer pages under `/admin/` manage requests, applications, members, inventory, posts, attendance, recruitment settings, and the signed-in officer's password.
 - Form state changes use POST requests, CSRF checks, and server-side validation. The app uses database prepared statements.
-- Email notifications and member password accounts are not part of this version.
+- Officer setup invitations are emailed with PHPMailer when SMTP and an HTTPS `APP_PUBLIC_URL` are set in the private config. There is no general notification mailer and no member self-service password. Officers sign in with `officer_account` and can change that password from the officer menu.
 
 ## Project folder map
 
 | Folder/file | What it is for |
 | --- | --- |
-| Root `*.php` pages | Public pages served by XAMPP, such as `index.php`, `reserve.php`, and `join.php` |
+| Root `*.php` pages | Public pages served by XAMPP, such as `index.php`, `reserve.php`, `join.php`, and `attendance.php` |
+| `officer-invite.php` | The page linked in officer setup invitation emails. Recipients open this URL to set their initial password. It renders a form and handles its own POST; it does not post to `backend/`. |
 | `admin/` | Officer login and management pages |
-| `backend/` | Form handlers, officer actions, authentication, and first-officer CLI setup |
-| `includes/` | Shared PHP database, session, layout, and helper code |
-| `assets/` | CSS, JavaScript, and images used by the live PHP website |
+| `backend/` | Form handlers, officer action dispatch, authentication, and first-officer CLI setup |
+| `includes/` | Shared PHP database, session, layout, and helper code. Officer action handlers live in `includes/admin/` |
+| `assets/` | CSS (`style.css` and `site.css`), JavaScript (`site.js` for the live site, `attendance-qr.js` for officer QR display), and images used by the live PHP website. `assets/js/app.js` is the older prototype script and is not loaded by the PHP pages |
 | `uploads/` | Local images uploaded by officers; generated uploads are ignored by Git |
 | `database/` | The canonical SQL setup and database instructions |
 | `frontend-static-prototype/` | Static HTML prototype for design/workflow reference, not the live PHP website |
